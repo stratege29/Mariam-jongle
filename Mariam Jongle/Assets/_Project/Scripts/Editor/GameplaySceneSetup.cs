@@ -258,11 +258,48 @@ namespace MariamJongle.Editor
             headerLayout.childForceExpandWidth = true;
             headerLayout.childForceExpandHeight = true;
 
-            // Score
-            var scoreObj = CreateTMPText(header, "ScoreText", "0", 48, TextAlignmentOptions.Left);
-            var scoreUI = scoreObj.AddComponent<ScoreUI>();
+            // Score + Level indicator in same container
+            var scoreContainer = CreateUIChild(header, "ScoreContainer");
+            var scoreContainerLayout = scoreContainer.AddComponent<VerticalLayoutGroup>();
+            scoreContainerLayout.childAlignment = TextAnchor.UpperLeft;
+            scoreContainerLayout.spacing = 2;
+            scoreContainerLayout.childControlWidth = true;
+            scoreContainerLayout.childControlHeight = true;
+            scoreContainerLayout.childForceExpandWidth = true;
+            scoreContainerLayout.childForceExpandHeight = false;
+
+            var scoreObj = CreateTMPText(scoreContainer, "ScoreText", "0", 48, TextAlignmentOptions.Left);
+            var levelTextObj = CreateTMPText(scoreContainer, "LevelText", "NIVEAU 1-1", 18, TextAlignmentOptions.Left);
+            levelTextObj.GetComponent<TextMeshProUGUI>().color = new Color(1f, 0.84f, 0f, 0.85f);
+            levelTextObj.GetComponent<LayoutElement>().preferredHeight = 24;
+
+            var scoreUI = scoreContainer.AddComponent<ScoreUI>();
             SetPrivateField(scoreUI, "scoreText", scoreObj.GetComponent<TextMeshProUGUI>());
             SetPrivateField(scoreUI, "scoreRect", scoreObj.GetComponent<RectTransform>());
+            SetPrivateField(scoreUI, "levelText", levelTextObj.GetComponent<TextMeshProUGUI>());
+
+            // LevelIndicatorUI (uses CanvasGroup to avoid SetActive issues)
+            var levelIndicator = CreateUIChild(header, "LevelIndicator");
+            var levelIndCG = levelIndicator.AddComponent<CanvasGroup>();
+            var levelIndLayout = levelIndicator.AddComponent<VerticalLayoutGroup>();
+            levelIndLayout.childAlignment = TextAnchor.MiddleCenter;
+            levelIndLayout.spacing = 0;
+            levelIndLayout.childControlWidth = true;
+            levelIndLayout.childControlHeight = true;
+            levelIndLayout.childForceExpandWidth = true;
+            levelIndLayout.childForceExpandHeight = false;
+
+            var levelIdObj = CreateTMPText(levelIndicator, "LevelIdText", "NIVEAU 1-1", 20, TextAlignmentOptions.Center);
+            levelIdObj.GetComponent<TextMeshProUGUI>().color = new Color(1f, 0.84f, 0f);
+            levelIdObj.GetComponent<LayoutElement>().preferredHeight = 26;
+            var levelNameObj = CreateTMPText(levelIndicator, "LevelNameText", "", 14, TextAlignmentOptions.Center);
+            levelNameObj.GetComponent<TextMeshProUGUI>().color = new Color(1f, 1f, 1f, 0.7f);
+            levelNameObj.GetComponent<LayoutElement>().preferredHeight = 18;
+
+            var levelIndUI = levelIndicator.AddComponent<LevelIndicatorUI>();
+            SetPrivateField(levelIndUI, "levelIdText", levelIdObj.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(levelIndUI, "levelNameText", levelNameObj.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(levelIndUI, "canvasGroup", levelIndCG);
 
             // Combo
             var comboContainer = CreateUIChild(header, "ComboContainer");
@@ -465,11 +502,130 @@ namespace MariamJongle.Editor
 
             gameOverPanel.SetActive(false);
 
+            // --- Result Panel (Level Complete) ---
+            var resultPanelObj = CreateUIChild(safeArea, "ResultPanel");
+            StretchFull(resultPanelObj);
+
+            // Dark overlay background (full screen behind content)
+            var resOverlay = resultPanelObj.AddComponent<Image>();
+            resOverlay.color = new Color(0, 0, 0, 0.7f);
+            resOverlay.raycastTarget = true;
+
+            // CanvasGroup for fade-in animation
+            var resCG = resultPanelObj.AddComponent<CanvasGroup>();
+
+            // Content container with vertical layout
+            var resContent = CreateUIChild(resultPanelObj, "ResultContent");
+            StretchFull(resContent);
+            var resLayout = resContent.AddComponent<VerticalLayoutGroup>();
+            resLayout.childAlignment = TextAnchor.MiddleCenter;
+            resLayout.spacing = 20;
+            resLayout.padding = new RectOffset(40, 40, 80, 60);
+            resLayout.childControlWidth = true;
+            resLayout.childControlHeight = false;
+            resLayout.childForceExpandWidth = true;
+            resLayout.childForceExpandHeight = false;
+
+            // Level name text (populated at runtime)
+            var resLevelNameObj = CreateTMPText(resContent, "ResultLevelName", "NIVEAU 1-1", 32, TextAlignmentOptions.Center);
+            var resLevelNameTmp = resLevelNameObj.GetComponent<TextMeshProUGUI>();
+            resLevelNameTmp.color = new Color(1f, 0.84f, 0f);
+            resLevelNameTmp.fontStyle = FontStyles.Bold;
+            resLevelNameObj.GetComponent<LayoutElement>().preferredHeight = 50;
+
+            // "NIVEAU TERMINE" title
+            var resTitleObj = CreateTMPText(resContent, "ResultTitle", "NIVEAU TERMINE!", 52, TextAlignmentOptions.Center);
+            resTitleObj.GetComponent<LayoutElement>().preferredHeight = 70;
+
+            // Stars container (80x80 each, centered)
+            var starsContainer = CreateUIChild(resContent, "StarsContainer");
+            var starsContainerLE = starsContainer.AddComponent<LayoutElement>();
+            starsContainerLE.preferredHeight = 100;
+            var starsLayout = starsContainer.AddComponent<HorizontalLayoutGroup>();
+            starsLayout.childAlignment = TextAnchor.MiddleCenter;
+            starsLayout.spacing = 30;
+            starsLayout.childControlWidth = false;
+            starsLayout.childControlHeight = false;
+            starsLayout.childForceExpandWidth = false;
+            starsLayout.childForceExpandHeight = false;
+
+            var star1Obj = CreateUIChild(starsContainer, "Star1");
+            var star1Img = star1Obj.AddComponent<Image>();
+            star1Img.color = new Color(0.3f, 0.3f, 0.3f, 0.5f);
+            star1Obj.GetComponent<RectTransform>().sizeDelta = new Vector2(90, 90);
+
+            var star2Obj = CreateUIChild(starsContainer, "Star2");
+            var star2Img = star2Obj.AddComponent<Image>();
+            star2Img.color = new Color(0.3f, 0.3f, 0.3f, 0.5f);
+            star2Obj.GetComponent<RectTransform>().sizeDelta = new Vector2(90, 90);
+
+            var star3Obj = CreateUIChild(starsContainer, "Star3");
+            var star3Img = star3Obj.AddComponent<Image>();
+            star3Img.color = new Color(0.3f, 0.3f, 0.3f, 0.5f);
+            star3Obj.GetComponent<RectTransform>().sizeDelta = new Vector2(90, 90);
+
+            // Score display
+            var resScoreObj = CreateTMPText(resContent, "ResultScoreText", "0", 56, TextAlignmentOptions.Center);
+            resScoreObj.GetComponent<LayoutElement>().preferredHeight = 70;
+
+            // Cauris earned
+            var resCaurisObj = CreateTMPText(resContent, "ResultCaurisText", "+0 Cauris", 36, TextAlignmentOptions.Center);
+            resCaurisObj.GetComponent<TextMeshProUGUI>().color = new Color(1f, 0.84f, 0f);
+            resCaurisObj.GetComponent<LayoutElement>().preferredHeight = 50;
+
+            // New record indicator
+            var resNewRecordObj = CreateUIChild(resContent, "ResultNewRecord");
+            var nrTmp = resNewRecordObj.AddComponent<TextMeshProUGUI>();
+            nrTmp.text = "NOUVEAU RECORD!";
+            nrTmp.fontSize = 28;
+            nrTmp.alignment = TextAlignmentOptions.Center;
+            nrTmp.color = new Color(1f, 0.3f, 0.3f);
+            nrTmp.fontStyle = FontStyles.Bold;
+            var nrLE = resNewRecordObj.AddComponent<LayoutElement>();
+            nrLE.preferredHeight = 40;
+            resNewRecordObj.SetActive(false);
+
+            // Spacer before buttons
+            var resSpacer = CreateUIChild(resContent, "Spacer");
+            var resSpacerLE = resSpacer.AddComponent<LayoutElement>();
+            resSpacerLE.preferredHeight = 30;
+
+            // Buttons with full width (280 min, auto-sized text)
+            var nextLevelBtn = CreateButton(resContent, "NextLevelButton", "NIVEAU SUIVANT", 28);
+            nextLevelBtn.GetComponent<Image>().color = new Color(0.02f, 0.84f, 0.63f);
+            nextLevelBtn.GetComponent<LayoutElement>().preferredWidth = 500;
+            nextLevelBtn.GetComponent<LayoutElement>().preferredHeight = 80;
+
+            var replayBtn3 = CreateButton(resContent, "ReplayButton3", "REJOUER", 28);
+            replayBtn3.GetComponent<LayoutElement>().preferredWidth = 500;
+            replayBtn3.GetComponent<LayoutElement>().preferredHeight = 80;
+
+            var mapBtn3 = CreateButton(resContent, "WorldMapButton3", "CARTE DU MONDE", 28);
+            mapBtn3.GetComponent<LayoutElement>().preferredWidth = 500;
+            mapBtn3.GetComponent<LayoutElement>().preferredHeight = 80;
+
+            var resUI = resultPanelObj.AddComponent<ResultUI>();
+            SetPrivateField(resUI, "star1", star1Img);
+            SetPrivateField(resUI, "star2", star2Img);
+            SetPrivateField(resUI, "star3", star3Img);
+            SetPrivateField(resUI, "levelNameText", resLevelNameTmp);
+            SetPrivateField(resUI, "scoreText", resScoreObj.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(resUI, "caurisEarnedText", resCaurisObj.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(resUI, "newRecordIndicator", resNewRecordObj);
+            SetPrivateField(resUI, "overlayBackground", resOverlay);
+            SetPrivateField(resUI, "panelCanvasGroup", resCG);
+            SetPrivateField(resUI, "nextLevelButton", nextLevelBtn.GetComponent<Button>());
+            SetPrivateField(resUI, "replayButton", replayBtn3.GetComponent<Button>());
+            SetPrivateField(resUI, "worldMapButton", mapBtn3.GetComponent<Button>());
+
+            resultPanelObj.SetActive(false);
+
             // ===== WIRE UIMANAGER =====
             SetPrivateField(uiManager, "headerPanel", header);
             SetPrivateField(uiManager, "controlsPanel", controls);
             SetPrivateField(uiManager, "pausePanel", pausePanel);
             SetPrivateField(uiManager, "gameOverPanel", gameOverPanel);
+            SetPrivateField(uiManager, "resultPanel", resultPanelObj);
             SetPrivateField(uiManager, "comboEffectContainer", comboEffects);
             SetPrivateField(uiManager, "safeAreaRect", safeArea.GetComponent<RectTransform>());
 
@@ -487,6 +643,14 @@ namespace MariamJongle.Editor
 
             // ===== WIRE LEVELMANAGER =====
             SetPrivateField(lm, "difficultyManager", dm);
+
+            // Load LevelDatabase if it exists
+            var levelDb = AssetDatabase.LoadAssetAtPath<MariamJongle.Data.LevelDatabase>(
+                "Assets/_Project/ScriptableObjects/LevelDatabase.asset");
+            if (levelDb != null)
+                SetPrivateField(lm, "levelDatabase", levelDb);
+            else
+                Debug.LogWarning("[GameplaySceneSetup] LevelDatabase.asset not found. Run 'Mariam Jongle > Create > Create All Level 1-5 Assets' first.");
 
             // ===== WIRE AUDIOMANAGER =====
             SetPrivateField(am, "musicSource", musicSource);
@@ -806,7 +970,11 @@ namespace MariamJongle.Editor
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 14f;
+            tmp.fontSizeMax = fontSize;
+            tmp.margin = new Vector4(10, 5, 10, 5);
 
             return obj;
         }

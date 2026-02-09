@@ -1,17 +1,22 @@
 using UnityEngine;
 using TMPro;
 using MariamJongle.Core;
+using MariamJongle.Data;
 
 namespace MariamJongle.UI
 {
     /// <summary>
     /// Displays current score with punch animation on change.
+    /// Includes a fallback level display in the score header area.
     /// </summary>
     public class ScoreUI : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private TextMeshProUGUI scoreText;
         [SerializeField] private RectTransform scoreRect;
+
+        [Header("Level")]
+        [SerializeField] private TextMeshProUGUI levelText;
 
         [Header("Animation")]
         [SerializeField] private float punchScale = 1.2f;
@@ -31,11 +36,17 @@ namespace MariamJongle.UI
         private void OnEnable()
         {
             GameEvents.OnScoreChanged += HandleScoreChanged;
+            GameEvents.OnLevelLoaded += HandleLevelLoaded;
+
+            // Catch up: level may have loaded before header panel was activated
+            if (LevelManager.Instance != null && LevelManager.Instance.CurrentLevel != null)
+                HandleLevelLoaded(LevelManager.Instance.CurrentLevel);
         }
 
         private void OnDisable()
         {
             GameEvents.OnScoreChanged -= HandleScoreChanged;
+            GameEvents.OnLevelLoaded -= HandleLevelLoaded;
         }
 
         private void Update()
@@ -69,6 +80,12 @@ namespace MariamJongle.UI
             // Trigger punch animation
             animTimer = 0f;
             isAnimating = true;
+        }
+
+        private void HandleLevelLoaded(LevelData level)
+        {
+            if (levelText != null)
+                levelText.text = $"NIVEAU {level.levelId}";
         }
     }
 }

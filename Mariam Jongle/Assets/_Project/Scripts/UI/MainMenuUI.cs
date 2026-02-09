@@ -62,7 +62,12 @@ namespace MariamJongle.UI
 
         private void OnPlayClicked()
         {
-            Debug.Log("[MainMenu] JOUER clicked! Loading Gameplay...");
+            // Default to first unfinished level, or 1-1 if none
+            string currentLevel = PlayerPrefs.GetString("CurrentLevel", "1-1");
+            if (string.IsNullOrEmpty(currentLevel)) currentLevel = "1-1";
+            PlayerPrefs.SetString("CurrentLevel", currentLevel);
+
+            Debug.Log($"[MainMenu] JOUER clicked! Loading level {currentLevel}...");
             SceneLoader.LoadGameplay();
         }
 

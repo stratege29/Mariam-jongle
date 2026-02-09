@@ -12,6 +12,7 @@ namespace MariamJongle.Core
     {
         [Header("Configuration")]
         [SerializeField] private LevelData[] allLevels;
+        [SerializeField] private LevelDatabase levelDatabase;
         [SerializeField] private DifficultyManager difficultyManager;
 
         [Header("Cauris Reward")]
@@ -78,8 +79,9 @@ namespace MariamJongle.Core
         }
 
         /// <summary>
-        /// Configures all game systems for the current level, then starts the game.
-        /// Call after LoadLevel.
+        /// Configures all game systems for the current level.
+        /// Called by GameManager.StartGame() after systems are reset.
+        /// Does NOT call GameManager.StartGame() to avoid circular dependency.
         /// </summary>
         public void StartLevel()
         {
@@ -91,23 +93,23 @@ namespace MariamJongle.Core
 
             ResetState();
 
-            // Configure difficulty
+            // Configure difficulty using baseSpeedMultiplier (new system) or fallback to legacy
             if (difficultyManager != null)
             {
-                difficultyManager.SetLevelDifficulty(
-                    currentLevel.initialSpeedMultiplier,
-                    currentLevel.speedIncreaseRate
-                );
+                float speed = currentLevel.baseSpeedMultiplier > 0f
+                    ? currentLevel.baseSpeedMultiplier
+                    : currentLevel.initialSpeedMultiplier;
+                difficultyManager.SetLevelDifficulty(speed, currentLevel.speedIncreaseRate);
             }
 
             // Configure star spawn rate
-            if (GameManager.Instance != null)
+            StarController starCtrl = StarController.Instance;
+            if (starCtrl != null)
             {
-                StarController starCtrl = StarController.Instance;
-                if (starCtrl != null)
-                {
-                    starCtrl.SetSpawnInterval(currentLevel.starSpawnRate);
-                }
+                float interval = currentLevel.starSpawnInterval > 0f
+                    ? currentLevel.starSpawnInterval
+                    : currentLevel.starSpawnRate;
+                starCtrl.SetSpawnInterval(interval);
             }
 
             // Disable constrained bars
@@ -115,11 +117,8 @@ namespace MariamJongle.Core
 
             levelActive = true;
 
-            // Start the game through GameManager
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.StartGame();
-            }
+            Debug.Log($"[LevelManager] Level {currentLevel.levelId} '{currentLevel.levelName}' started. " +
+                      $"Type: {currentLevel.levelType}, Speed: {currentLevel.baseSpeedMultiplier}x");
         }
 
         /// <summary>
@@ -139,28 +138,60 @@ namespace MariamJongle.Core
                 score = GameManager.Instance.Score.CurrentScore;
             }
 
-            int starsEarned = currentLevel.GetStarsForScore(score);
+            int starsEarned = CalculateStarsEarned(score);
 
             // Save progress (only upgrades, never downgrades)
             PlayerProgress.SetLevelStars(currentLevel.levelId, starsEarned);
 
-            // Award cauris based on score
-            int caurisReward = caurisDivisor > 0 ? score / caurisDivisor : 0;
+            // Award cauris: use LevelData rewards if available, fallback to score-based
+            int caurisReward = CalculateCaurisReward(score, starsEarned);
             if (caurisReward > 0)
             {
                 PlayerProgress.AddCauris(caurisReward);
                 GameEvents.FireCaurisEarned(caurisReward);
             }
 
-            // Fire events
-            GameEvents.FireLevelCompleted(currentLevel.levelId, starsEarned);
-            GameEvents.FireLevelWon(starsEarned);
+            Debug.Log($"[LevelManager] Level {currentLevel.levelId} COMPLETED! " +
+                      $"Score: {score}, Stars: {starsEarned}/3, Cauris: {caurisReward}");
 
-            // Transition to Result state
+            // Transition to Result state FIRST so UIManager activates the ResultPanel
+            // (ResultUI.OnEnable subscribes to OnLevelCompleted before we fire it)
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.SetState(GameState.Result);
             }
+
+            // Now fire events — ResultUI is active and subscribed
+            GameEvents.FireLevelCompleted(currentLevel.levelId, starsEarned);
+            GameEvents.FireLevelWon(starsEarned);
+        }
+
+        private int CalculateStarsEarned(int score)
+        {
+            // New objective system: use objective's star thresholds
+            if (currentLevel.objective != null)
+            {
+                var state = new GameplayState();
+                state.currentScore = score;
+                state.elapsedTime = GameManager.Instance != null ? GameManager.Instance.GameTime : 0f;
+                state.starsCollected = starsCollected;
+                return currentLevel.objective.CalculateStars(state);
+            }
+
+            // Legacy: use LevelData thresholds directly
+            return currentLevel.GetStarsForScore(score);
+        }
+
+        private int CalculateCaurisReward(int score, int starsEarned)
+        {
+            // New system: base reward + per-star bonus
+            if (currentLevel.baseCaurisReward > 0)
+            {
+                return currentLevel.baseCaurisReward + (currentLevel.caurisPerStar * starsEarned);
+            }
+
+            // Legacy: score-based
+            return caurisDivisor > 0 ? score / caurisDivisor : 0;
         }
 
         /// <summary>
@@ -246,19 +277,39 @@ namespace MariamJongle.Core
             GameEvents.FireLevelObjectiveProgress(progress);
         }
 
+        private GameplayState BuildGameplayState()
+        {
+            var state = new GameplayState();
+
+            if (GameManager.Instance != null)
+            {
+                if (GameManager.Instance.Score != null)
+                    state.currentScore = GameManager.Instance.Score.CurrentScore;
+                state.elapsedTime = GameManager.Instance.GameTime;
+            }
+
+            state.starsCollected = starsCollected;
+            return state;
+        }
+
         private float GetObjectiveProgress()
         {
             if (currentLevel == null) return 0f;
 
+            // New objective system
+            if (currentLevel.objective != null)
+            {
+                return currentLevel.objective.GetProgress(BuildGameplayState());
+            }
+
+            // Legacy fallback
             int score = 0;
             float gameTime = 0f;
 
             if (GameManager.Instance != null)
             {
                 if (GameManager.Instance.Score != null)
-                {
                     score = GameManager.Instance.Score.CurrentScore;
-                }
                 gameTime = GameManager.Instance.GameTime;
             }
 
@@ -290,21 +341,30 @@ namespace MariamJongle.Core
         {
             if (currentLevel == null) return;
 
-            int score = 0;
-            float gameTime = 0f;
+            bool complete;
 
-            if (GameManager.Instance != null)
+            // New objective system
+            if (currentLevel.objective != null)
             {
-                if (GameManager.Instance.Score != null)
-                {
-                    score = GameManager.Instance.Score.CurrentScore;
-                }
-                gameTime = GameManager.Instance.GameTime;
+                complete = currentLevel.objective.IsCompleted(BuildGameplayState());
             }
+            else
+            {
+                // Legacy fallback
+                int score = 0;
+                float gameTime = 0f;
 
-            bool complete = currentLevel.IsObjectiveComplete(
-                score, gameTime, starsCollected, memberHitCount
-            );
+                if (GameManager.Instance != null)
+                {
+                    if (GameManager.Instance.Score != null)
+                        score = GameManager.Instance.Score.CurrentScore;
+                    gameTime = GameManager.Instance.GameTime;
+                }
+
+                complete = currentLevel.IsObjectiveComplete(
+                    score, gameTime, starsCollected, memberHitCount
+                );
+            }
 
             if (complete)
             {
@@ -338,14 +398,20 @@ namespace MariamJongle.Core
 
         private LevelData FindLevelData(string levelId)
         {
-            if (allLevels == null) return null;
-
-            foreach (var level in allLevels)
+            // Search in directly assigned array first
+            if (allLevels != null)
             {
-                if (level != null && level.levelId == levelId)
+                foreach (var level in allLevels)
                 {
-                    return level;
+                    if (level != null && level.levelId == levelId)
+                        return level;
                 }
+            }
+
+            // Fallback: search in LevelDatabase
+            if (levelDatabase != null)
+            {
+                return levelDatabase.GetLevelById(levelId);
             }
 
             return null;

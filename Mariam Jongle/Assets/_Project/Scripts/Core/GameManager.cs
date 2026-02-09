@@ -99,6 +99,10 @@ namespace MariamJongle.Core
 
                 case GameState.Result:
                     Time.timeScale = 1f;
+                    // Celebrate on level complete
+                    if (mariam != null) mariam.PlayCelebrateAnimation();
+                    if (ball != null) ball.Fall();
+                    SaveHighScore();
                     break;
             }
         }
@@ -108,8 +112,8 @@ namespace MariamJongle.Core
             isGriotMode = false;
             isFeverMode = false;
 
+            // Reset core systems
             if (difficultyManager != null) difficultyManager.ResetState();
-
             if (scoreSystem != null) scoreSystem.ResetState();
             if (comboSystem != null) comboSystem.ResetState();
 
@@ -124,6 +128,13 @@ namespace MariamJongle.Core
             if (ball != null) ball.ResetState();
             if (mariam != null) mariam.ResetState();
             if (starController != null) starController.ResetState();
+
+            // Load and configure level (if LevelManager exists)
+            if (LevelManager.Instance != null)
+            {
+                LevelManager.Instance.LoadCurrentLevel();
+                LevelManager.Instance.StartLevel();
+            }
 
             SetState(GameState.Playing);
             GameEvents.FireGameStart();

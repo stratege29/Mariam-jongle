@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a98a5b4e0113f49ea96c8c2d86e9452f, type: 3}
+  m_Name: Obj_1_5_Combo10
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.ComboObjective
+  objectiveId: OBJ_1_5
+  displayName: "10 \xE9toiles"
+  description: "Collecte 10 \xE9toiles"
+  icon: {fileID: 0}
+  star1Threshold: 10
+  star2Threshold: 15
+  star3Threshold: 20
+  targetStars: 10

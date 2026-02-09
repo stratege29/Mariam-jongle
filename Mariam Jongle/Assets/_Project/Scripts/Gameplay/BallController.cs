@@ -36,9 +36,13 @@ namespace MariamJongle.Gameplay
         [Header("VFX")]
         [SerializeField] private ObjectPool hitEffectPool;
 
+        [Header("Start Grace")]
+        [SerializeField] private float startGraceDuration = 2f;
+
         private Vector3 originalScale;
         private Vector3 velocity;
         private bool isActive;
+        private float graceTimer;
         private Coroutine squashCoroutine;
         private string lastHitMember;
 
@@ -63,6 +67,26 @@ namespace MariamJongle.Gameplay
         private void Update()
         {
             if (!isActive) return;
+
+            // Grace period: ball hovers gently at start, giving player time to react
+            if (graceTimer > 0f)
+            {
+                graceTimer -= Time.deltaTime;
+
+                // During grace: gentle float with reduced gravity
+                velocity.y -= (gravity * 0.15f) * Time.deltaTime;
+                // Bounce softly if getting too low during grace
+                if (transform.position.y < 1.2f && velocity.y < 0f)
+                {
+                    velocity.y = bounceForce * 0.3f;
+                }
+
+                transform.position += velocity * Time.deltaTime;
+
+                float nh = Mathf.InverseLerp(groundY, peakY, transform.position.y);
+                GameEvents.FireBallHeightChanged(Mathf.Clamp01(nh));
+                return;
+            }
 
             // Custom physics: apply gravity
             velocity.y -= gravity * Time.deltaTime;
@@ -101,6 +125,7 @@ namespace MariamJongle.Gameplay
         {
             isActive = true;
             lastHitMember = null;
+            graceTimer = startGraceDuration;
             transform.localScale = originalScale;
 
             // Ensure Rigidbody is kinematic during gameplay
@@ -116,8 +141,13 @@ namespace MariamJongle.Gameplay
                 Vector3 startPos = mariam.TeteHitPoint.position + Vector3.up * 0.5f;
                 transform.position = startPos;
             }
+            else
+            {
+                // Fallback: position at a safe height even without references
+                transform.position = new Vector3(0f, 2f, 0.3f);
+            }
 
-            velocity = new Vector3(0f, bounceForce * 0.4f, 0f); // Gentle initial upward toss
+            velocity = new Vector3(0f, bounceForce * 0.5f, 0f); // Initial upward toss
 
             if (trail != null)
             {
@@ -137,6 +167,9 @@ namespace MariamJongle.Gameplay
         {
             if (!isActive) return;
             if (hitPoint == null) return;
+
+            // End grace period on first player action
+            graceTimer = 0f;
 
             lastHitMember = member;
 

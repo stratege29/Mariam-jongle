@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34ab4193f59894d1ca1a6c11136f7198, type: 3}
+  m_Name: Ball_Orange
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.BallData
+  ballId: BALL_ORANGE
+  displayName: Orange
+  description: "Une orange ! Gravit\xE9 moyenne et bonus sur les parfaits."
+  icon: {fileID: 0}
+  rarity: 0
+  caurisCost: 0
+  isUnlockedByDefault: 1
+  gravityMultiplier: 0.8
+  bounceMultiplier: 1
+  sizeMultiplier: 1
+  barsSpeedMod: 0
+  scoreMultiplier: 1
+  prefab: {fileID: 0}
+  ballMaterial: {fileID: 0}
+  glowColor: {r: 1, g: 0.6, b: 0, a: 1}

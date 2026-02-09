@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e2fefa72819d4801a500f3b881951f3, type: 3}
+  m_Name: GameData
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.GameData
+  baseSpeedMultiplier: 1
+  speedIncreaseRate: 0.01
+  maxSpeedMultiplier: 3
+  piedDrainRate: 12.5
+  teteDrainRate: 20
+  epauleDrainRate: 33.3
+  baseStarSpawnInterval: 3
+  minStarSpawnInterval: 1
+  starDuration: 4
+  caurisComboThreshold: 5
+  refillComboThreshold: 10
+  slowdownComboThreshold: 15
+  feverComboThreshold: 20
+  griotComboThreshold: 30
+  basePoints: 10
+  goodPoints: 30
+  perfectPoints: 50
+  clutchPoints: 100
+  starBaseBonus: 100
+  phase2Time: 30
+  phase3Time: 60
+  phase4Time: 90
+  phase5Time: 120
+  maxLives: 5
+  lifeRegenMinutes: 20
+  infiniteLivesUntilLevel: 10
+  adRewardCauris: 50
+  adRewardLives: 1
+  interstitialEveryNGames: 3

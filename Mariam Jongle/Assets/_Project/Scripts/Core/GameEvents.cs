@@ -1,0 +1,139 @@
+using System;
+using UnityEngine;
+using MariamJongle.Data;
+
+namespace MariamJongle.Core
+{
+    /// <summary>
+    /// Central event bus for decoupled game communication.
+    /// All game-wide events are declared here as static events.
+    /// </summary>
+    public static class GameEvents
+    {
+        // --- Game State ---
+        public static event Action<GameState> OnGameStateChanged;
+        public static event Action OnGameStart;
+        public static event Action OnGameOver;
+        public static event Action OnGamePause;
+        public static event Action OnGameResume;
+
+        // --- Input ---
+        public static event Action<string> OnButtonPressed; // "pied", "tete", "epaule", "bonus"
+
+        // --- Bars ---
+        public static event Action<string> OnBarDepleted;          // memberName
+        public static event Action<string, float> OnBarValueChanged; // memberName, value
+
+        // --- Score ---
+        public static event Action<int> OnScoreChanged;
+        public static event Action<int, string> OnScorePopup;     // points, type ("CLUTCH!", "PARFAIT!", etc.)
+
+        // --- Combo ---
+        public static event Action<int> OnComboChanged;
+        public static event Action<int> OnComboMilestone;         // threshold reached
+        public static event Action OnComboLost;
+
+        // --- Stars ---
+        public static event Action<string> OnStarSpawned;         // memberName
+        public static event Action<string> OnStarCollected;       // memberName
+        public static event Action<string> OnStarMissed;          // memberName
+
+        // --- Mariam ---
+        public static event Action<string, UnityEngine.Transform> OnMemberHit; // memberName, hitPoint
+
+        // --- Difficulty ---
+        public static event Action<float> OnSpeedMultiplierChanged;
+        public static event Action<string> OnMusicBPMChanged;     // trackName
+
+        // --- Progression ---
+        public static event Action<string, int> OnLevelCompleted;  // levelId, stars
+        public static event Action<int> OnCaurisEarned;
+
+        // --- Tutorial ---
+        public static event Action OnTutorialStart;
+        public static event Action<int> OnTutorialStepChanged;
+        public static event Action OnTutorialComplete;
+
+        // --- Save ---
+        public static event Action OnSaveCompleted;
+        public static event Action<string> OnSaveError;
+
+        // --- Ads ---
+        public static event Action<string, int> OnAdRewardEarned;  // rewardType, amount
+        public static event Action<string> OnAdFailed;
+
+        // --- Shop ---
+        public static event Action<string> OnItemPurchased;        // itemId
+        public static event Action<string, EquipmentType> OnEquipmentChanged;
+
+        // --- Level ---
+        public static event Action<LevelData> OnLevelLoaded;
+        public static event Action<float> OnLevelObjectiveProgress; // 0-1
+        public static event Action<int> OnLevelWon;                // stars earned
+
+        // --- Difficulty ---
+        public static event Action<int> OnDifficultyPhaseChanged;  // phase number
+
+        // --- Lives ---
+        public static event Action<int> OnLivesChanged;
+
+        // --- Ball ---
+        public static event Action<float> OnBallHeightChanged; // normalizedHeight (0 = ground, 1 = peak)
+        public static event Action OnBallDropped;               // ball hit the ground
+
+        // --- Invoke helpers ---
+        public static void FireGameStateChanged(GameState state) => OnGameStateChanged?.Invoke(state);
+        public static void FireGameStart() => OnGameStart?.Invoke();
+        public static void FireGameOver() => OnGameOver?.Invoke();
+        public static void FireGamePause() => OnGamePause?.Invoke();
+        public static void FireGameResume() => OnGameResume?.Invoke();
+
+        public static void FireButtonPressed(string member) => OnButtonPressed?.Invoke(member);
+
+        public static void FireBarDepleted(string member) => OnBarDepleted?.Invoke(member);
+        public static void FireBarValueChanged(string member, float value) => OnBarValueChanged?.Invoke(member, value);
+
+        public static void FireScoreChanged(int score) => OnScoreChanged?.Invoke(score);
+        public static void FireScorePopup(int points, string type) => OnScorePopup?.Invoke(points, type);
+
+        public static void FireComboChanged(int combo) => OnComboChanged?.Invoke(combo);
+        public static void FireComboMilestone(int threshold) => OnComboMilestone?.Invoke(threshold);
+        public static void FireComboLost() => OnComboLost?.Invoke();
+
+        public static void FireStarSpawned(string member) => OnStarSpawned?.Invoke(member);
+        public static void FireStarCollected(string member) => OnStarCollected?.Invoke(member);
+        public static void FireStarMissed(string member) => OnStarMissed?.Invoke(member);
+
+        public static void FireMemberHit(string member, UnityEngine.Transform hitPoint) => OnMemberHit?.Invoke(member, hitPoint);
+
+        public static void FireSpeedMultiplierChanged(float multiplier) => OnSpeedMultiplierChanged?.Invoke(multiplier);
+        public static void FireMusicBPMChanged(string trackName) => OnMusicBPMChanged?.Invoke(trackName);
+
+        public static void FireLevelCompleted(string levelId, int stars) => OnLevelCompleted?.Invoke(levelId, stars);
+        public static void FireCaurisEarned(int amount) => OnCaurisEarned?.Invoke(amount);
+
+        public static void FireTutorialStart() => OnTutorialStart?.Invoke();
+        public static void FireTutorialStepChanged(int step) => OnTutorialStepChanged?.Invoke(step);
+        public static void FireTutorialComplete() => OnTutorialComplete?.Invoke();
+
+        public static void FireSaveCompleted() => OnSaveCompleted?.Invoke();
+        public static void FireSaveError(string error) => OnSaveError?.Invoke(error);
+
+        public static void FireAdRewardEarned(string rewardType, int amount) => OnAdRewardEarned?.Invoke(rewardType, amount);
+        public static void FireAdFailed(string reason) => OnAdFailed?.Invoke(reason);
+
+        public static void FireItemPurchased(string itemId) => OnItemPurchased?.Invoke(itemId);
+        public static void FireEquipmentChanged(string itemId, EquipmentType type) => OnEquipmentChanged?.Invoke(itemId, type);
+
+        public static void FireLevelLoaded(LevelData levelData) => OnLevelLoaded?.Invoke(levelData);
+        public static void FireLevelObjectiveProgress(float progress) => OnLevelObjectiveProgress?.Invoke(progress);
+        public static void FireLevelWon(int stars) => OnLevelWon?.Invoke(stars);
+
+        public static void FireDifficultyPhaseChanged(int phase) => OnDifficultyPhaseChanged?.Invoke(phase);
+
+        public static void FireLivesChanged(int lives) => OnLivesChanged?.Invoke(lives);
+
+        public static void FireBallHeightChanged(float normalizedHeight) => OnBallHeightChanged?.Invoke(normalizedHeight);
+        public static void FireBallDropped() => OnBallDropped?.Invoke();
+    }
+}

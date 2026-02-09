@@ -1,0 +1,19 @@
+{
+    "name": "MariamJongle.Editor",
+    "rootNamespace": "MariamJongle.Editor",
+    "references": [
+        "MariamJongle",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

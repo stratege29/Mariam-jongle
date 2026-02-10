@@ -35,16 +35,24 @@ namespace MariamJongle.Gameplay
 
         [Header("VFX")]
         [SerializeField] private ObjectPool hitEffectPool;
+        [SerializeField] private ParticleSystem bounceParticles;
 
         [Header("Start Grace")]
         [SerializeField] private float startGraceDuration = 2f;
 
+        // Smooth bounce: ball lerps to hit point instead of teleporting
+        private const float SnapRadius = 0.3f;
+        private const float TransitDuration = 0.06f; // ~3-4 frames at 60fps
+
         private Vector3 originalScale;
         private Vector3 velocity;
         private bool isActive;
+        private bool isInTransit; // true while lerping toward hit point
         private float graceTimer;
         private Coroutine squashCoroutine;
+        private Coroutine transitCoroutine;
         private string lastHitMember;
+        private Transform visualChild; // cached reference to the mesh child
 
         /// <summary>Last body part that hit the ball ("pied", "tete", "epaule").</summary>
         public string LastHitMember => lastHitMember;
@@ -52,6 +60,9 @@ namespace MariamJongle.Gameplay
         private void Awake()
         {
             originalScale = transform.localScale;
+
+            // Cache visual child (BallModel or BallVisual) and ensure it's visible
+            EnsureBallVisible();
         }
 
         private void OnEnable()
@@ -67,6 +78,7 @@ namespace MariamJongle.Gameplay
         private void Update()
         {
             if (!isActive) return;
+            if (isInTransit) return; // physics suspended while lerping to hit point
 
             // Grace period: ball hovers gently at start, giving player time to react
             if (graceTimer > 0f)
@@ -124,9 +136,17 @@ namespace MariamJongle.Gameplay
         public void ResetState()
         {
             isActive = true;
+            isInTransit = false;
             lastHitMember = null;
             graceTimer = startGraceDuration;
             transform.localScale = originalScale;
+
+            // Cancel any running transit coroutine
+            if (transitCoroutine != null)
+            {
+                StopCoroutine(transitCoroutine);
+                transitCoroutine = null;
+            }
 
             // Ensure Rigidbody is kinematic during gameplay
             if (rb != null)
@@ -165,31 +185,82 @@ namespace MariamJongle.Gameplay
 
         private void HandleMemberHit(string member, Transform hitPoint)
         {
-            if (!isActive) return;
+            if (!isActive || isInTransit) return;
             if (hitPoint == null) return;
 
             // End grace period on first player action
             graceTimer = 0f;
-
             lastHitMember = member;
 
-            // Calculate bounce direction (quasi-vertical for realistic juggling)
-            Vector3 direction = GetBounceDirection(member);
+            float distance = Vector3.Distance(transform.position, hitPoint.position);
 
-            // Variable force per body part
+            if (distance < SnapRadius)
+            {
+                // Ball is already close to the hit point — snap and bounce immediately
+                ApplyBounce(member, hitPoint.position);
+            }
+            else
+            {
+                // Ball is far — fast lerp to hit point, then bounce
+                if (transitCoroutine != null)
+                    StopCoroutine(transitCoroutine);
+                transitCoroutine = StartCoroutine(SmoothBounce(member, hitPoint.position));
+            }
+        }
+
+        /// <summary>
+        /// Smoothly moves the ball from its current position to the hit point
+        /// over a few frames, then applies the bounce. The trail follows naturally,
+        /// preserving the visual continuity of a single ball.
+        /// </summary>
+        private IEnumerator SmoothBounce(string member, Vector3 target)
+        {
+            isInTransit = true;
+            velocity = Vector3.zero; // freeze current momentum during transit
+
+            Vector3 startPos = transform.position;
+            float elapsed = 0f;
+
+            while (elapsed < TransitDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / TransitDuration);
+                // SmoothStep: accelerate then decelerate for natural feel
+                t = t * t * (3f - 2f * t);
+                transform.position = Vector3.Lerp(startPos, target, t);
+                yield return null;
+            }
+
+            transform.position = target;
+            isInTransit = false;
+            transitCoroutine = null;
+
+            ApplyBounce(member, target);
+        }
+
+        /// <summary>
+        /// Applies the bounce at a given position: sets velocity, plays VFX.
+        /// Called either immediately (snap) or after SmoothBounce completes.
+        /// </summary>
+        private void ApplyBounce(string member, Vector3 position)
+        {
+            transform.position = position;
+
+            // Calculate bounce direction and force
+            Vector3 direction = GetBounceDirection(member);
             float forceMult = GetForceMultiplier(member);
             velocity = direction * bounceForce * forceMult;
-
-            // Move ball to hit point
-            transform.position = hitPoint.position;
 
             // Squash and stretch effect
             if (squashCoroutine != null)
                 StopCoroutine(squashCoroutine);
             squashCoroutine = StartCoroutine(SquashAndStretch());
 
-            // Spawn hit VFX
-            SpawnHitEffect(hitPoint.position);
+            // Bounce particle burst
+            EmitBounceParticles(position);
+
+            // Spawn hit VFX (pool-based)
+            SpawnHitEffect(position);
         }
 
         private Vector3 GetBounceDirection(string member)
@@ -289,6 +360,109 @@ namespace MariamJongle.Gameplay
             {
                 trail.enabled = false;
             }
+        }
+
+        /// <summary>
+        /// Ensures the ball has a visible mesh. If no Renderer is found in children,
+        /// creates a runtime fallback sphere so the player always sees the ball.
+        /// </summary>
+        private void EnsureBallVisible()
+        {
+            var renderers = GetComponentsInChildren<Renderer>();
+            // Filter out TrailRenderer (it's a Renderer subclass)
+            bool hasMeshRenderer = false;
+            foreach (var r in renderers)
+            {
+                if (r is MeshRenderer || r is SkinnedMeshRenderer)
+                {
+                    hasMeshRenderer = true;
+                    visualChild = r.transform;
+                    break;
+                }
+            }
+
+            if (!hasMeshRenderer)
+            {
+                // No mesh found — create a runtime fallback sphere
+                var fallback = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                fallback.name = "BallVisual_Runtime";
+                fallback.transform.SetParent(transform, false);
+                fallback.transform.localPosition = Vector3.zero;
+                fallback.transform.localScale = Vector3.one * 0.3f;
+                // Remove collider (we already have one on the parent)
+                var col = fallback.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+                // Bright yellow material
+                var mr = fallback.GetComponent<MeshRenderer>();
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                mat.color = new Color(1f, 0.84f, 0f);
+                mat.SetFloat("_Smoothness", 0.7f);
+                mr.sharedMaterial = mat;
+                visualChild = fallback.transform;
+                Debug.LogWarning("[BallController] No ball mesh found — created runtime fallback sphere.");
+            }
+
+            // Create bounce particles if none assigned
+            if (bounceParticles == null)
+            {
+                CreateBounceParticles();
+            }
+        }
+
+        private void CreateBounceParticles()
+        {
+            var psObj = new GameObject("BounceParticles");
+            psObj.transform.SetParent(transform, false);
+            psObj.transform.localPosition = Vector3.zero;
+            bounceParticles = psObj.AddComponent<ParticleSystem>();
+
+            var main = bounceParticles.main;
+            main.playOnAwake = false;
+            main.startLifetime = 0.4f;
+            main.startSpeed = 3f;
+            main.startSize = 0.05f;
+            main.startColor = new Color(1f, 0.9f, 0.3f, 0.8f);
+            main.maxParticles = 30;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = 1f;
+
+            var emission = bounceParticles.emission;
+            emission.enabled = false; // We burst manually
+
+            var shape = bounceParticles.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.1f;
+
+            var colorOverLifetime = bounceParticles.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new GradientColorKey[] {
+                    new GradientColorKey(new Color(1f, 0.9f, 0.3f), 0f),
+                    new GradientColorKey(new Color(1f, 0.6f, 0.1f), 1f)
+                },
+                new GradientAlphaKey[] {
+                    new GradientAlphaKey(0.8f, 0f),
+                    new GradientAlphaKey(0f, 1f)
+                }
+            );
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(gradient);
+
+            var sizeOverLifetime = bounceParticles.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+
+            // Use default particle material
+            var psRenderer = psObj.GetComponent<ParticleSystemRenderer>();
+            psRenderer.material = new Material(Shader.Find("Particles/Standard Unlit"));
+        }
+
+        private void EmitBounceParticles(Vector3 position)
+        {
+            if (bounceParticles == null) return;
+
+            bounceParticles.transform.position = position;
+            bounceParticles.Emit(8);
         }
     }
 }

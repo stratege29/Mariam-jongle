@@ -33,6 +33,12 @@ namespace MariamJongle.Gameplay
         private bool isDepleted;
         private float blinkTimer;
         private float graceTimer;
+        private float displayedValue = 100f;
+        private Color segmentBaseColor;
+        private static readonly Color DangerColor = new Color(1f, 0.15f, 0.1f);
+        private static readonly Color WarningColor = new Color(1f, 0.65f, 0f);
+        private const float SmoothSpeed = 12f;
+        private const float EmptySegmentAlpha = 0.08f;
 
         // Public accessors
         public string MemberName => memberName;
@@ -85,8 +91,11 @@ namespace MariamJongle.Gameplay
                 SetValue(currentValue - drainAmount);
             }
 
-            // Danger effects (applies to all bars)
-            UpdateDangerEffects();
+            // Smooth visual transition
+            displayedValue = Mathf.Lerp(displayedValue, currentValue, Time.deltaTime * SmoothSpeed);
+            if (Mathf.Abs(displayedValue - currentValue) < 0.1f)
+                displayedValue = currentValue;
+            UpdateSegmentVisuals();
         }
 
         public void ResetState()
@@ -95,8 +104,10 @@ namespace MariamJongle.Gameplay
             isDepleted = false;
             blinkTimer = 0f;
             graceTimer = 1f; // 1 second grace period before drain starts
-            ResetSegmentAlpha();
             SetValue(memberName == "bonus" ? 0f : 100f);
+            displayedValue = currentValue;
+            CacheSegmentColor();
+            UpdateSegmentVisuals();
             RemoveStar();
         }
 
@@ -126,65 +137,75 @@ namespace MariamJongle.Gameplay
         public void SetValue(float value)
         {
             currentValue = Mathf.Clamp(value, 0f, 100f);
-
-            // Show/hide segments: each segment = 10%
-            if (segments != null)
-            {
-                int visibleCount = Mathf.CeilToInt(currentValue / 10f);
-                for (int i = 0; i < segments.Length; i++)
-                {
-                    if (segments[i] != null)
-                        segments[i].gameObject.SetActive(i < visibleCount);
-                }
-            }
-
             GameEvents.FireBarValueChanged(memberName, currentValue);
         }
 
-        private void UpdateDangerEffects()
+        /// <summary>
+        /// Smooth visual update: segments fade in/out based on displayedValue.
+        /// Empty slots stay visible but dimmed. Danger zone shifts color orange→red with pulse.
+        /// </summary>
+        private void UpdateSegmentVisuals()
         {
             if (segments == null || segments.Length == 0) return;
 
-            if (currentValue <= dangerThreshold && currentValue > 0f)
+            int fullSegments = Mathf.FloorToInt(displayedValue / 10f);
+            float partialFill = (displayedValue % 10f) / 10f;
+
+            // Determine active color: normal or danger gradient
+            Color activeColor = segmentBaseColor;
+            if (displayedValue <= dangerThreshold && displayedValue > 0f)
             {
-                // Intensity: 0 at threshold, 1 at 0%
-                float intensity = 1f - (currentValue / dangerThreshold);
+                float dangerT = 1f - (displayedValue / dangerThreshold);
 
-                // Blink: faster as bar empties (speed 4 -> 12)
-                blinkTimer += Time.deltaTime * Mathf.Lerp(4f, 12f, intensity);
-                float alpha = Mathf.Lerp(0.3f, 1f, Mathf.Abs(Mathf.Sin(blinkTimer)));
+                // base → warning (orange) → danger (red)
+                if (dangerT < 0.5f)
+                    activeColor = Color.Lerp(segmentBaseColor, WarningColor, dangerT * 2f);
+                else
+                    activeColor = Color.Lerp(WarningColor, DangerColor, (dangerT - 0.5f) * 2f);
 
-                // Blink remaining visible segments
-                int visibleCount = Mathf.CeilToInt(currentValue / 10f);
-                for (int i = 0; i < visibleCount && i < segments.Length; i++)
-                {
-                    if (segments[i] != null)
-                    {
-                        Color c = segments[i].color;
-                        c.a = alpha;
-                        segments[i].color = c;
-                    }
-                }
+                // Pulse: faster as bar empties
+                blinkTimer += Time.deltaTime * Mathf.Lerp(4f, 12f, dangerT);
+                float pulse = Mathf.Abs(Mathf.Sin(blinkTimer));
+                activeColor = Color.Lerp(activeColor, Color.white, pulse * 0.2f);
             }
             else
             {
                 blinkTimer = 0f;
-                ResetSegmentAlpha();
+            }
+
+            for (int i = 0; i < segments.Length; i++)
+            {
+                if (segments[i] == null) continue;
+
+                // Keep all segments visible — empty ones show as dim slots
+                segments[i].gameObject.SetActive(true);
+
+                if (i < fullSegments)
+                {
+                    // Full segment
+                    activeColor.a = 1f;
+                    segments[i].color = activeColor;
+                }
+                else if (i == fullSegments && displayedValue > 0f)
+                {
+                    // Partial segment: alpha interpolated by fill fraction
+                    activeColor.a = Mathf.Lerp(EmptySegmentAlpha, 1f, partialFill);
+                    segments[i].color = activeColor;
+                }
+                else
+                {
+                    // Empty slot — dim
+                    Color dimColor = segmentBaseColor;
+                    dimColor.a = EmptySegmentAlpha;
+                    segments[i].color = dimColor;
+                }
             }
         }
 
-        private void ResetSegmentAlpha()
+        private void CacheSegmentColor()
         {
-            if (segments == null) return;
-            for (int i = 0; i < segments.Length; i++)
-            {
-                if (segments[i] != null)
-                {
-                    Color c = segments[i].color;
-                    c.a = 1f;
-                    segments[i].color = c;
-                }
-            }
+            if (segments != null && segments.Length > 0 && segments[0] != null)
+                segmentBaseColor = new Color(segments[0].color.r, segments[0].color.g, segments[0].color.b, 1f);
         }
 
         // --- Star System ---

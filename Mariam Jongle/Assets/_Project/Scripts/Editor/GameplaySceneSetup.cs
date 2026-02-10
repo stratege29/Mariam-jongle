@@ -10,6 +10,7 @@ using MariamJongle.Audio;
 using MariamJongle.UI;
 using MariamJongle.Input;
 using MariamJongle.Data;
+using MariamJongle.Utils;
 
 namespace MariamJongle.Editor
 {
@@ -173,7 +174,11 @@ namespace MariamJongle.Editor
                 var ballInstance = (GameObject)PrefabUtility.InstantiatePrefab(ballModelAsset, ballObj.transform);
                 ballInstance.name = "BallModel";
                 ballInstance.transform.localPosition = Vector3.zero;
-                ballInstance.transform.localScale = Vector3.one * 0.01f; // Meshy models are typically 100x scale
+
+                // Auto-fit: measure mesh bounds, scale so ball diameter ≈ targetDiameter
+                float targetDiameter = 0.3f; // 30cm ball
+                float modelScale = CalculateBallScale(ballInstance, targetDiameter);
+                ballInstance.transform.localScale = Vector3.one * modelScale;
 
                 // Apply Ball material to all renderers
                 var ballMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Ball/Ball_Mat.mat");
@@ -188,7 +193,7 @@ namespace MariamJongle.Editor
                     }
                 }
 
-                Debug.Log("[GameplaySceneSetup] Ball model loaded from FBX. Adjust BallModel scale in Inspector if needed.");
+                Debug.Log($"[GameplaySceneSetup] Ball model loaded. Auto-scale: {modelScale:F4} (target {targetDiameter}m diameter). Adjust in Inspector if needed.");
             }
             else
             {
@@ -203,19 +208,22 @@ namespace MariamJongle.Editor
                 var ballMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 ballMat.color = new Color(1f, 0.84f, 0f);
                 ballMat.SetFloat("_Smoothness", 0.8f);
+                ballMat.SetFloat("_Metallic", 0.2f);
                 ballRenderer.sharedMaterial = ballMat;
-                Debug.LogWarning("[GameplaySceneSetup] Ball model not found. Created fallback sphere.");
+                Debug.LogWarning("[GameplaySceneSetup] Ball model not found. Created fallback sphere (0.3m).");
             }
 
             // Trail on a separate child so it doesn't hide the ball mesh
             var trailObj = CreateChild(ballObj, "Trail");
             var trail = trailObj.AddComponent<TrailRenderer>();
-            trail.time = 0.3f;
-            trail.startWidth = 0.1f;
-            trail.endWidth = 0f;
+            trail.time = 0.25f;
+            trail.startWidth = 0.15f;
+            trail.endWidth = 0.02f;
+            trail.numCapVertices = 4;
             trail.material = new Material(Shader.Find("Sprites/Default"));
-            trail.startColor = new Color(1f, 0.8f, 0f, 0.5f);
-            trail.endColor = new Color(1f, 0.8f, 0f, 0f);
+            trail.startColor = new Color(1f, 0.85f, 0.2f, 0.6f);
+            trail.endColor = new Color(1f, 0.85f, 0.2f, 0f);
+            trail.minVertexDistance = 0.05f;
             SetPrivateField(bc, "trail", trail);
 
             // ===== CANVAS =====
@@ -320,117 +328,104 @@ namespace MariamJongle.Editor
             var controls = CreateUIChild(safeArea, "ControlsArea");
             var controlsRect = controls.GetComponent<RectTransform>();
             controlsRect.anchorMin = new Vector2(0, 0);
-            controlsRect.anchorMax = new Vector2(1, 0.245f);
+            controlsRect.anchorMax = new Vector2(1, 0.12f);
             controlsRect.offsetMin = Vector2.zero;
             controlsRect.offsetMax = Vector2.zero;
 
-            // Bars Container
-            var barsContainer = CreateUIChild(controls, "BarsContainer");
-            var barsRect = barsContainer.GetComponent<RectTransform>();
-            barsRect.anchorMin = new Vector2(0.05f, 0.50f);
-            barsRect.anchorMax = new Vector2(0.95f, 0.95f);
-            barsRect.offsetMin = Vector2.zero;
-            barsRect.offsetMax = Vector2.zero;
-            var barsLayout = barsContainer.AddComponent<HorizontalLayoutGroup>();
-            barsLayout.spacing = 7;
-            barsLayout.childControlWidth = true;
-            barsLayout.childControlHeight = true;
-            barsLayout.childForceExpandWidth = true;
-            barsLayout.childForceExpandHeight = true;
-
-            // Create 3 bars
+            // --- Unified Member Blocks (bar + button merged into one clickable block) ---
             string[] barNames = { "pied", "tete", "epaule" };
             Color[] barColors = {
-                new Color(0.02f, 0.84f, 0.63f),
-                new Color(0.3f, 0.6f, 1f),
-                new Color(0.9f, 0.22f, 0.27f)
+                new Color(0.02f, 0.84f, 0.63f),  // Teal
+                new Color(0.3f, 0.6f, 1f),        // Blue
+                new Color(0.9f, 0.22f, 0.27f)     // Red
             };
+            Color blockBgNormal = new Color(0.06f, 0.06f, 0.10f, 0.95f);
+            Color blockBgPressed = new Color(0.12f, 0.12f, 0.18f, 1f);
             BarController[] barControllers = new BarController[3];
+
+            var blocksContainer = CreateUIChild(controls, "MemberBlocks");
+            var blocksRect = blocksContainer.GetComponent<RectTransform>();
+            blocksRect.anchorMin = new Vector2(0.03f, 0.03f);
+            blocksRect.anchorMax = new Vector2(0.97f, 0.97f);
+            blocksRect.offsetMin = Vector2.zero;
+            blocksRect.offsetMax = Vector2.zero;
+            var blocksLayout = blocksContainer.AddComponent<HorizontalLayoutGroup>();
+            blocksLayout.spacing = 12;
+            blocksLayout.padding = new RectOffset(4, 4, 4, 4);
+            blocksLayout.childControlWidth = true;
+            blocksLayout.childControlHeight = true;
+            blocksLayout.childForceExpandWidth = true;
+            blocksLayout.childForceExpandHeight = true;
 
             for (int i = 0; i < 3; i++)
             {
-                var barObj = CreateUIChild(barsContainer, "Bar_" + barNames[i]);
-                var barImg = barObj.AddComponent<Image>();
-                barImg.color = new Color(0.1f, 0.1f, 0.15f, 0.9f);
+                // --- Block container (dark background, clickable) ---
+                var blockObj = CreateUIChild(blocksContainer, "Member_" + barNames[i]);
+                var blockImg = blockObj.AddComponent<Image>();
+                blockImg.color = blockBgNormal;
 
-                // 10 equalizer segments (bottom to top)
+                // Subtle depth shadow
+                var shadow = blockObj.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0, 0, 0, 0.4f);
+                shadow.effectDistance = new Vector2(2, -2);
+
+                // Button for click detection (no built-in transitions)
+                var btn = blockObj.AddComponent<Button>();
+                btn.targetGraphic = blockImg;
+                btn.transition = Selectable.Transition.None;
+
+                // Press animation via GameButtonUI
+                var gBtnUI = blockObj.AddComponent<GameButtonUI>();
+                SetPrivateField(gBtnUI, "memberName", barNames[i]);
+                SetPrivateField(gBtnUI, "buttonImage", blockImg);
+                SetPrivateField(gBtnUI, "buttonRect", blockObj.GetComponent<RectTransform>());
+                SetPrivateField(gBtnUI, "normalColor", blockBgNormal);
+                SetPrivateField(gBtnUI, "pressedColor", blockBgPressed);
+                SetPrivateField(gBtnUI, "pressScale", 0.95f);
+                SetPrivateField(gBtnUI, "bounceOvershoot", 1.04f);
+
+                // --- Body-part icon (top area, recognizable geometric shape) ---
+                CreateMemberIcon(blockObj, barNames[i], barColors[i]);
+
+                // --- 10 equalizer segments (bottom to top, compact) ---
                 Image[] barSegments = new Image[10];
                 for (int j = 0; j < 10; j++)
                 {
-                    var segObj = CreateUIChild(barObj, "Seg_" + j);
+                    var segObj = CreateUIChild(blockObj, "Seg_" + j);
                     var segRect = segObj.GetComponent<RectTransform>();
-                    float yMin = 0.12f + j * 0.087f;
-                    float yMax = yMin + 0.074f;
-                    segRect.anchorMin = new Vector2(0.08f, yMin);
-                    segRect.anchorMax = new Vector2(0.92f, yMax);
+                    float yMin = 0.03f + j * 0.073f;
+                    float yMax = yMin + 0.060f;
+                    segRect.anchorMin = new Vector2(0.10f, yMin);
+                    segRect.anchorMax = new Vector2(0.90f, yMax);
                     segRect.offsetMin = Vector2.zero;
                     segRect.offsetMax = Vector2.zero;
                     var segImg = segObj.AddComponent<Image>();
                     segImg.color = barColors[i];
+                    segImg.raycastTarget = false;
                     barSegments[j] = segImg;
                 }
 
-                // Star indicator
-                var starInd = CreateUIChild(barObj, "StarIndicator");
+                // --- Star indicator (gold badge, top-right) ---
+                var starInd = CreateUIChild(blockObj, "StarIndicator");
                 starInd.SetActive(false);
                 var starImg = starInd.AddComponent<Image>();
-                starImg.color = Color.yellow;
+                starImg.color = new Color(1f, 0.84f, 0f);
+                starImg.raycastTarget = false;
                 var starIndRect = starInd.GetComponent<RectTransform>();
-                starIndRect.anchorMin = new Vector2(0.15f, 0.85f);
-                starIndRect.anchorMax = new Vector2(0.85f, 0.98f);
+                starIndRect.anchorMin = new Vector2(0.70f, 0.82f);
+                starIndRect.anchorMax = new Vector2(0.95f, 0.97f);
                 starIndRect.offsetMin = Vector2.zero;
                 starIndRect.offsetMax = Vector2.zero;
 
-                // Bar label at bottom
-                var labelObj = CreateTMPText(barObj, "Label", barNames[i].ToUpper(), 14, TextAlignmentOptions.Center);
-                var labelRect = labelObj.GetComponent<RectTransform>();
-                labelRect.anchorMin = new Vector2(0, 0);
-                labelRect.anchorMax = new Vector2(1, 0.11f);
-                labelRect.offsetMin = Vector2.zero;
-                labelRect.offsetMax = Vector2.zero;
-                var labelTmp = labelObj.GetComponent<TextMeshProUGUI>();
-                labelTmp.alpha = 0.7f;
-                labelTmp.fontSize = 13;
-
-                var barCtrl = barObj.AddComponent<BarController>();
+                // --- BarController (game logic: drain, refill, danger) ---
+                var barCtrl = blockObj.AddComponent<BarController>();
                 SetPrivateField(barCtrl, "memberName", barNames[i]);
                 SetPrivateField(barCtrl, "segments", barSegments);
-                SetPrivateField(barCtrl, "frameImage", barImg);
+                SetPrivateField(barCtrl, "frameImage", blockImg);
                 SetPrivateField(barCtrl, "starIndicator", starInd);
                 barControllers[i] = barCtrl;
-            }
 
-            // Buttons Container
-            var buttonsContainer = CreateUIChild(controls, "ButtonsContainer");
-            var buttonsRect = buttonsContainer.GetComponent<RectTransform>();
-            buttonsRect.anchorMin = new Vector2(0.03f, 0.03f);
-            buttonsRect.anchorMax = new Vector2(0.97f, 0.48f);
-            buttonsRect.offsetMin = Vector2.zero;
-            buttonsRect.offsetMax = Vector2.zero;
-            var buttonsLayout = buttonsContainer.AddComponent<HorizontalLayoutGroup>();
-            buttonsLayout.spacing = 8;
-            buttonsLayout.childControlWidth = true;
-            buttonsLayout.childControlHeight = true;
-            buttonsLayout.childForceExpandWidth = true;
-            buttonsLayout.childForceExpandHeight = true;
-
-            // Create 3 buttons (no LayoutElement — HLG controls sizing via force-expand)
-            string[] btnLabels = { "PIED", "TETE", "EPAULE" };
-            for (int i = 0; i < 3; i++)
-            {
-                var btnObj = CreateButton(buttonsContainer, "Btn_" + barNames[i], btnLabels[i], 31, false);
-                var btnImg = btnObj.GetComponent<Image>();
-                btnImg.color = barColors[i];
-
-                var gBtnUI = btnObj.AddComponent<GameButtonUI>();
-                SetPrivateField(gBtnUI, "memberName", barNames[i]);
-                SetPrivateField(gBtnUI, "buttonImage", btnImg);
-                SetPrivateField(gBtnUI, "buttonRect", btnObj.GetComponent<RectTransform>());
-                SetPrivateField(gBtnUI, "normalColor", barColors[i]);
-                SetPrivateField(gBtnUI, "pressedColor", barColors[i] * 0.8f);
-
-                // Wire Button.onClick → InputManager
-                var btn = btnObj.GetComponent<Button>();
+                // --- Wire Button.onClick → InputManager ---
                 switch (barNames[i])
                 {
                     case "pied":
@@ -680,6 +675,11 @@ namespace MariamJongle.Editor
                 cam.transform.position = new Vector3(0, 1.2f, -5f);
                 cam.transform.rotation = Quaternion.Euler(5, 0, 0);
                 cam.fieldOfView = 35;
+
+                // Screen shake on bounces
+                var shake = cam.gameObject.GetComponent<CameraShake>();
+                if (shake == null)
+                    cam.gameObject.AddComponent<CameraShake>();
             }
 
             // Mark scene dirty
@@ -997,6 +997,100 @@ namespace MariamJongle.Editor
                 type = type.BaseType;
             }
             Debug.LogWarning($"[GameplaySceneSetup] Field '{fieldName}' not found on {target.GetType().Name}");
+        }
+
+        /// <summary>
+        /// Measures the mesh bounds of a ball model and returns the scale needed
+        /// to make it match the target diameter (in Unity units / meters).
+        /// </summary>
+        private static float CalculateBallScale(GameObject ballInstance, float targetDiameter)
+        {
+            // Gather all mesh renderers to compute total bounds
+            var renderers = ballInstance.GetComponentsInChildren<MeshFilter>();
+            if (renderers.Length == 0)
+            {
+                Debug.LogWarning("[GameplaySceneSetup] Ball model has no MeshFilter. Using fallback scale 1.0.");
+                return 1f;
+            }
+
+            Bounds combinedBounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool first = true;
+            foreach (var mf in renderers)
+            {
+                if (mf.sharedMesh == null) continue;
+                Bounds meshBounds = mf.sharedMesh.bounds;
+                if (first)
+                {
+                    combinedBounds = meshBounds;
+                    first = false;
+                }
+                else
+                {
+                    combinedBounds.Encapsulate(meshBounds);
+                }
+            }
+
+            float maxExtent = Mathf.Max(combinedBounds.size.x, combinedBounds.size.y, combinedBounds.size.z);
+            if (maxExtent < 0.0001f)
+            {
+                Debug.LogWarning("[GameplaySceneSetup] Ball model has zero-size bounds. Using fallback scale 1.0.");
+                return 1f;
+            }
+
+            float scale = targetDiameter / maxExtent;
+            return scale;
+        }
+
+        /// <summary>
+        /// Creates a simple geometric icon representing a body part inside a member block.
+        /// Icons use filled rectangles arranged as recognizable silhouettes.
+        /// </summary>
+        private static void CreateMemberIcon(GameObject parent, string member, Color color)
+        {
+            var iconContainer = CreateUIChild(parent, "Icon");
+            var iconRect = iconContainer.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0.20f, 0.79f);
+            iconRect.anchorMax = new Vector2(0.80f, 0.97f);
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+
+            Color iconColor = color;
+            iconColor.a = 0.95f;
+
+            switch (member)
+            {
+                case "pied": // Boot / L-shape: vertical shin + horizontal sole
+                    CreateIconPart(iconContainer, "Shin", iconColor, 0.50f, 0.30f, 0.72f, 1.0f);
+                    CreateIconPart(iconContainer, "Sole", iconColor, 0.18f, 0.0f, 0.72f, 0.30f);
+                    break;
+
+                case "tete": // Head: circle-like square + thin neck
+                    CreateIconPart(iconContainer, "Head", iconColor, 0.25f, 0.45f, 0.75f, 1.0f);
+                    CreateIconPart(iconContainer, "Neck", iconColor, 0.38f, 0.0f, 0.62f, 0.45f);
+                    break;
+
+                case "epaule": // Shoulders: wide T-shape
+                    CreateIconPart(iconContainer, "Shoulders", iconColor, 0.05f, 0.65f, 0.95f, 0.95f);
+                    CreateIconPart(iconContainer, "Body", iconColor, 0.30f, 0.0f, 0.70f, 0.65f);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Creates a single filled rectangle as part of a body-part icon.
+        /// </summary>
+        private static void CreateIconPart(GameObject parent, string name, Color color,
+            float xMin, float yMin, float xMax, float yMax)
+        {
+            var part = CreateUIChild(parent, name);
+            var partRect = part.GetComponent<RectTransform>();
+            partRect.anchorMin = new Vector2(xMin, yMin);
+            partRect.anchorMax = new Vector2(xMax, yMax);
+            partRect.offsetMin = Vector2.zero;
+            partRect.offsetMax = Vector2.zero;
+            var img = part.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
         }
 
         private static void LoadAndSetAudioClip(AudioManager am, string fieldName, string path)

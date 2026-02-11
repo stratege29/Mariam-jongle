@@ -116,9 +116,10 @@ namespace MariamJongle.Gameplay
             if (member != memberName) return;
             if (!isActive) return;
 
-            // Refill member bar on hit
+            // Fire hit event with pre-refill value (for scoring), then refill
             if (memberName != "bonus")
             {
+                GameEvents.FireMemberBarHit(memberName, currentValue);
                 Refill();
             }
 

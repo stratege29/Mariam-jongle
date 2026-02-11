@@ -64,6 +64,7 @@ namespace MariamJongle.Core
 
         /// <summary>
         /// Finds the LevelData matching the given ID and prepares it.
+        /// Falls back to "1-1" if the requested level doesn't exist.
         /// </summary>
         public void LoadLevel(string levelId)
         {
@@ -71,8 +72,15 @@ namespace MariamJongle.Core
 
             if (currentLevel == null)
             {
-                Debug.LogWarning($"[LevelManager] Level '{levelId}' not found in allLevels array.");
-                return;
+                Debug.LogWarning($"[LevelManager] Level '{levelId}' not found. Falling back to 1-1.");
+                PlayerPrefs.SetString("CurrentLevel", "1-1");
+                currentLevel = FindLevelData("1-1");
+
+                if (currentLevel == null)
+                {
+                    Debug.LogError("[LevelManager] Even level 1-1 not found! Check LevelDatabase.");
+                    return;
+                }
             }
 
             GameEvents.FireLevelLoaded(currentLevel);
@@ -196,7 +204,7 @@ namespace MariamJongle.Core
 
         /// <summary>
         /// Returns the next level ID (e.g. "1-3" -> "1-4", "1-16" -> "2-1").
-        /// Returns null if already at the last level (6-16).
+        /// Returns null if the next level doesn't exist in the database.
         /// If no ID is provided, uses the current level.
         /// </summary>
         public string GetNextLevelId(string currentId = null)
@@ -232,7 +240,15 @@ namespace MariamJongle.Core
 
             if (world > 6) return null;
 
-            return $"{world}-{level}";
+            // Verify the next level actually exists in our database
+            string nextId = $"{world}-{level}";
+            if (FindLevelData(nextId) == null)
+            {
+                Debug.Log($"[LevelManager] Next level '{nextId}' not found in database. No more levels available.");
+                return null;
+            }
+
+            return nextId;
         }
 
         public void ResetState()

@@ -23,6 +23,7 @@ namespace MariamJongle.Core
         // --- Bars ---
         public static event Action<string> OnBarDepleted;          // memberName
         public static event Action<string, float> OnBarValueChanged; // memberName, value
+        public static event Action<string, float> OnMemberBarHit;  // memberName, barValueBeforeRefill
 
         // --- Score ---
         public static event Action<int> OnScoreChanged;
@@ -92,6 +93,7 @@ namespace MariamJongle.Core
 
         public static void FireBarDepleted(string member) => OnBarDepleted?.Invoke(member);
         public static void FireBarValueChanged(string member, float value) => OnBarValueChanged?.Invoke(member, value);
+        public static void FireMemberBarHit(string member, float barValue) => OnMemberBarHit?.Invoke(member, barValue);
 
         public static void FireScoreChanged(int score) => OnScoreChanged?.Invoke(score);
         public static void FireScorePopup(int points, string type) => OnScorePopup?.Invoke(points, type);

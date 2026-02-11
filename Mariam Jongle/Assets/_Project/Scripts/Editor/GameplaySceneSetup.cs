@@ -384,8 +384,29 @@ namespace MariamJongle.Editor
                 SetPrivateField(gBtnUI, "pressScale", 0.95f);
                 SetPrivateField(gBtnUI, "bounceOvershoot", 1.04f);
 
-                // --- Body-part icon (top area, recognizable geometric shape) ---
-                CreateMemberIcon(blockObj, barNames[i], barColors[i]);
+                // --- Body-part icon (top area, loaded from sprite asset) ---
+                var iconObj = CreateUIChild(blockObj, "Icon");
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0.10f, 0.78f);
+                iconRect.anchorMax = new Vector2(0.90f, 0.97f);
+                iconRect.offsetMin = Vector2.zero;
+                iconRect.offsetMax = Vector2.zero;
+                var iconImg = iconObj.AddComponent<Image>();
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+                string iconPath = "Assets/_Project/Art/UI/Icons/icon_" + barNames[i] + ".png";
+                var iconSprite = AssetDatabase.LoadAssetAtPath<Sprite>(iconPath);
+                if (iconSprite != null)
+                {
+                    iconImg.sprite = iconSprite;
+                    iconImg.color = Color.white;
+                }
+                else
+                {
+                    // Fallback: tinted placeholder
+                    iconImg.color = barColors[i];
+                    Debug.LogWarning($"[GameplaySceneSetup] Icon not found: {iconPath}");
+                }
 
                 // --- 10 equalizer segments (bottom to top, compact) ---
                 Image[] barSegments = new Image[10];
@@ -1039,58 +1060,6 @@ namespace MariamJongle.Editor
 
             float scale = targetDiameter / maxExtent;
             return scale;
-        }
-
-        /// <summary>
-        /// Creates a simple geometric icon representing a body part inside a member block.
-        /// Icons use filled rectangles arranged as recognizable silhouettes.
-        /// </summary>
-        private static void CreateMemberIcon(GameObject parent, string member, Color color)
-        {
-            var iconContainer = CreateUIChild(parent, "Icon");
-            var iconRect = iconContainer.GetComponent<RectTransform>();
-            iconRect.anchorMin = new Vector2(0.20f, 0.79f);
-            iconRect.anchorMax = new Vector2(0.80f, 0.97f);
-            iconRect.offsetMin = Vector2.zero;
-            iconRect.offsetMax = Vector2.zero;
-
-            Color iconColor = color;
-            iconColor.a = 0.95f;
-
-            switch (member)
-            {
-                case "pied": // Boot / L-shape: vertical shin + horizontal sole
-                    CreateIconPart(iconContainer, "Shin", iconColor, 0.50f, 0.30f, 0.72f, 1.0f);
-                    CreateIconPart(iconContainer, "Sole", iconColor, 0.18f, 0.0f, 0.72f, 0.30f);
-                    break;
-
-                case "tete": // Head: circle-like square + thin neck
-                    CreateIconPart(iconContainer, "Head", iconColor, 0.25f, 0.45f, 0.75f, 1.0f);
-                    CreateIconPart(iconContainer, "Neck", iconColor, 0.38f, 0.0f, 0.62f, 0.45f);
-                    break;
-
-                case "epaule": // Shoulders: wide T-shape
-                    CreateIconPart(iconContainer, "Shoulders", iconColor, 0.05f, 0.65f, 0.95f, 0.95f);
-                    CreateIconPart(iconContainer, "Body", iconColor, 0.30f, 0.0f, 0.70f, 0.65f);
-                    break;
-            }
-        }
-
-        /// <summary>
-        /// Creates a single filled rectangle as part of a body-part icon.
-        /// </summary>
-        private static void CreateIconPart(GameObject parent, string name, Color color,
-            float xMin, float yMin, float xMax, float yMax)
-        {
-            var part = CreateUIChild(parent, name);
-            var partRect = part.GetComponent<RectTransform>();
-            partRect.anchorMin = new Vector2(xMin, yMin);
-            partRect.anchorMax = new Vector2(xMax, yMax);
-            partRect.offsetMin = Vector2.zero;
-            partRect.offsetMax = Vector2.zero;
-            var img = part.AddComponent<Image>();
-            img.color = color;
-            img.raycastTarget = false;
         }
 
         private static void LoadAndSetAudioClip(AudioManager am, string fieldName, string path)

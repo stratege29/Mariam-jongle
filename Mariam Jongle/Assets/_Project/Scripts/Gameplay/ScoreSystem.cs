@@ -27,13 +27,13 @@ namespace MariamJongle.Gameplay
 
         private void OnEnable()
         {
-            GameEvents.OnButtonPressed += HandleButtonPressed;
+            GameEvents.OnMemberBarHit += HandleMemberBarHit;
             GameEvents.OnStarCollected += HandleStarCollected;
         }
 
         private void OnDisable()
         {
-            GameEvents.OnButtonPressed -= HandleButtonPressed;
+            GameEvents.OnMemberBarHit -= HandleMemberBarHit;
             GameEvents.OnStarCollected -= HandleStarCollected;
         }
 
@@ -43,17 +43,13 @@ namespace MariamJongle.Gameplay
             GameEvents.FireScoreChanged(currentScore);
         }
 
-        private void HandleButtonPressed(string member)
+        /// <summary>
+        /// Scores based on the bar's pre-refill value (passed directly by BarController).
+        /// Eliminates the race condition where Refill() could run before scoring reads the value.
+        /// </summary>
+        private void HandleMemberBarHit(string member, float barValue)
         {
-            if (member == "bonus") return; // Bonus doesn't give regular points
-
-            // Get the bar value via GameManager references (no FindObjectsOfType)
-            BarController bar = FindBarByMember(member);
-            if (bar == null) return;
-
-            float barValue = bar.CurrentValue;
-
-            // Calculate points based on timing
+            // Calculate points based on how low the bar was
             int points;
             string timing;
 
@@ -110,20 +106,5 @@ namespace MariamJongle.Gameplay
             }
         }
 
-        private BarController FindBarByMember(string member)
-        {
-            if (GameManager.Instance == null) return null;
-
-            BarController[] bars = GameManager.Instance.Bars;
-            if (bars == null) return null;
-
-            foreach (var bar in bars)
-            {
-                if (bar.MemberName == member)
-                    return bar;
-            }
-
-            return null;
-        }
     }
 }

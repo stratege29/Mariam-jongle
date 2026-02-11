@@ -14,26 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.LevelData
   levelId: 1-4
   levelName: Marcory
-  locationName: Zone 4, Marcory
-  description: "Respire un peu... Niveau de repos avec pattern s\xE9quence."
+  locationName: Marcory Residential
+  description: Jazz improv - unpredictable but swinging. Stay flexible!
   worldIndex: 1
   levelIndex: 4
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: 07066e0bdedf444f7911846b2563ee85, type: 2}
   levelType: 0
-  targetScore: 1200
+  targetScore: 1500
   targetTime: 0
   targetStars: 0
-  targetMember: 
+  targetMember:
   star1Threshold: 1200
   star2Threshold: 1800
-  star3Threshold: 2500
-  baseSpeedMultiplier: 0.85
-  speedType: 0
-  initialSpeedMultiplier: 1
-  speedIncreaseRate: 0.01
-  starPattern: {fileID: 11400000, guid: 3ee559a3158c44402853543c815aef28, type: 2}
-  starSpawnInterval: 3.5
+  star3Threshold: 2400
+  baseSpeedMultiplier: 1.0
+  speedType: 1
+  initialSpeedMultiplier: 1.0
+  speedIncreaseRate: 0.00267
+  starPattern: {fileID: 11400000, guid: 33b2f571989ea47278ac40333fa58029, type: 2}
+  starSpawnInterval: 2.0
   starSpawnRate: 3
   piedEnabled: 1
   teteEnabled: 1

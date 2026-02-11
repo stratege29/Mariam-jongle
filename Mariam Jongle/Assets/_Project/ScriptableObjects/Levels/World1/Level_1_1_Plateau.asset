@@ -15,29 +15,29 @@ MonoBehaviour:
   levelId: 1-1
   levelName: Plateau
   locationName: Quartier Plateau
-  description: "Bienvenue \xE0 Abidjan ! Apprends les bases du jonglage."
+  description: "Premi\xE8res notes : Apprends le rythme avec ton pied (90 BPM)"
   worldIndex: 1
   levelIndex: 1
   thumbnail: {fileID: 0}
-  objective: {fileID: 11400000, guid: 5b098980ecae1451c97c72c05bf1b881, type: 2}
-  levelType: 0
-  targetScore: 1000
+  objective: {fileID: 11400000, guid: 02e888e6d06644b2b8b0cf480786f79d, type: 2}
+  levelType: 3
+  targetScore: 0
   targetTime: 0
   targetStars: 0
-  targetMember: 
-  star1Threshold: 1000
-  star2Threshold: 1500
-  star3Threshold: 2000
-  baseSpeedMultiplier: 0.8
+  targetMember: 0
+  star1Threshold: 15
+  star2Threshold: 25
+  star3Threshold: 30
+  baseSpeedMultiplier: 1
   speedType: 0
   initialSpeedMultiplier: 1
-  speedIncreaseRate: 0.01
-  starPattern: {fileID: 11400000, guid: 33b2f571989ea47278ac40333fa58029, type: 2}
-  starSpawnInterval: 4
-  starSpawnRate: 3
+  speedIncreaseRate: 0
+  starPattern: {fileID: 11400000, guid: 3ee559a3158c44402853543c815aef28, type: 2}
+  starSpawnInterval: 2.67
+  starSpawnRate: 2.67
   piedEnabled: 1
-  teteEnabled: 1
-  epauleEnabled: 1
+  teteEnabled: 0
+  epauleEnabled: 0
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
   stagePrefabName: 

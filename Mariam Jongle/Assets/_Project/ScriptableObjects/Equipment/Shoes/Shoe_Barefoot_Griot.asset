@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69210e6ab974141d3a4e4801c711c82a, type: 3}
+  m_Name: Shoe_Barefoot_Griot
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.ShoeData
+  shoeId: SHOE_BAREFOOT_GRIOT
+  displayName: Nu-pieds du griot
+  description: "Pieds nus b\xE9nis par les anciens. Score major\xE9 mais pied
+    tr\xE8s lent."
+  icon: {fileID: 0}
+  rarity: 2
+  caurisCost: 1500
+  isUnlockedByDefault: 0
+  piedSpeedMod: -0.2
+  allBarsSpeedMod: 0
+  perfectZoneMod: 0
+  scoreMultiplier: 1.5

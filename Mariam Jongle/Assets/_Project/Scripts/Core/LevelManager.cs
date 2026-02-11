@@ -21,8 +21,13 @@ namespace MariamJongle.Core
         // Runtime state
         private LevelData currentLevel;
         private bool levelActive;
-        private int memberHitCount;
+        private int memberHitCount; // Legacy, kept for backwards compatibility
         private int starsCollected;
+
+        // Member-specific tap tracking
+        private int piedTaps;
+        private int teteTaps;
+        private int epauleTaps;
 
         // Public accessors
         public LevelData CurrentLevel => currentLevel;
@@ -256,6 +261,9 @@ namespace MariamJongle.Core
             levelActive = false;
             memberHitCount = 0;
             starsCollected = 0;
+            piedTaps = 0;
+            teteTaps = 0;
+            epauleTaps = 0;
         }
 
         // --- Event Handlers ---
@@ -265,12 +273,29 @@ namespace MariamJongle.Core
             if (!levelActive) return;
             if (currentLevel == null) return;
 
-            // Count member hits for Member-type levels
+            // Track all member taps separately
+            switch (member.ToLower())
+            {
+                case "pied":
+                    piedTaps++;
+                    break;
+                case "tete":
+                    teteTaps++;
+                    break;
+                case "epaule":
+                    epauleTaps++;
+                    break;
+            }
+
+            // Legacy: Count member hits for Member-type levels
             if (currentLevel.levelType == LevelType.Member &&
                 member == currentLevel.targetMember)
             {
                 memberHitCount++;
             }
+
+            // Check if objective completed after each button press
+            CheckWinCondition();
         }
 
         private void HandleStarCollected(string member)
@@ -278,6 +303,9 @@ namespace MariamJongle.Core
             if (!levelActive) return;
 
             starsCollected++;
+
+            // Check if objective completed after each star collected
+            CheckWinCondition();
         }
 
         private void HandleGameOver()
@@ -305,6 +333,12 @@ namespace MariamJongle.Core
             }
 
             state.starsCollected = starsCollected;
+
+            // Populate member tap counts
+            state.piedTaps = piedTaps;
+            state.teteTaps = teteTaps;
+            state.epauleTaps = epauleTaps;
+
             return state;
         }
 

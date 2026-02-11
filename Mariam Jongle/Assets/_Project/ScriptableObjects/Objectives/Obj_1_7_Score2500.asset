@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c9ae17743fb4483a84e7d7af6c44bc8, type: 3}
+  m_Name: Obj_1_7_Score2500
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.ScoreObjective
+  objectiveId: OBJ_1_7
+  displayName: Score 2500
+  description: Atteins 2500 points
+  icon: {fileID: 0}
+  star1Threshold: 2500
+  star2Threshold: 3500
+  star3Threshold: 5000
+  targetScore: 2500

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 628ce9b2f9665433f8ffeb79a284f2f4, type: 3}
+  m_Name: Level_1_15_PlateauDokui
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.LevelData
+  levelId: 1-15
+  levelName: Plateau Dokui
+  locationName: Plateau Dokui
+  description: "Sprint final : Polyrythme \xE0 150 BPM avant le boss !"
+  worldIndex: 1
+  levelIndex: 15
+  thumbnail: {fileID: 0}
+  objective: {fileID: 11400000, guid: a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8, type: 2}
+  levelType: 1
+  targetScore: 0
+  targetTime: 45
+  targetStars: 0
+  targetMember:
+  star1Threshold: 30
+  star2Threshold: 40
+  star3Threshold: 45
+  baseSpeedMultiplier: 1.5
+  speedType: 1
+  initialSpeedMultiplier: 1.5
+  speedIncreaseRate: 0.007
+  starPattern: {fileID: 11400000, guid: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7, type: 2}
+  starSpawnInterval: 0.96
+  starSpawnRate: 0.96
+  piedEnabled: 1
+  teteEnabled: 1
+  epauleEnabled: 1
+  environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
+  musicOverride: {fileID: 0}
+  stagePrefabName:
+  musicTrackName:
+  baseCaurisReward: 65
+  caurisPerStar: 17
+  calculatedDifficulty: 0

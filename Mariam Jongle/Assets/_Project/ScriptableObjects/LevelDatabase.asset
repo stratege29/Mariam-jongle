@@ -18,4 +18,15 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1056c030756b34a4f9d9a6efc5c11bfa, type: 2}
   - {fileID: 11400000, guid: 475298e82245e4a238c4d335711740e7, type: 2}
   - {fileID: 11400000, guid: 4c67132351cfd43c19789b8b43dcac68, type: 2}
+  - {fileID: 11400000, guid: 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d, type: 2}
+  - {fileID: 11400000, guid: 2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e, type: 2}
+  - {fileID: 11400000, guid: 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f, type: 2}
+  - {fileID: 11400000, guid: 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a, type: 2}
+  - {fileID: 11400000, guid: 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b, type: 2}
+  - {fileID: 11400000, guid: 6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c, type: 2}
+  - {fileID: 11400000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d, type: 2}
+  - {fileID: 11400000, guid: 8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e, type: 2}
+  - {fileID: 11400000, guid: 9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f, type: 2}
+  - {fileID: 11400000, guid: 0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a, type: 2}
+  - {fileID: 11400000, guid: 1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b, type: 2}
   worldUnlockStars: 0000000014000000320000005a0000008c000000c8000000

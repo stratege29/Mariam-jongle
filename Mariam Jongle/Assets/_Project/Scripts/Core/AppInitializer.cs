@@ -1,10 +1,11 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace MariamJongle.Core
 {
     /// <summary>
     /// Runs before any scene loads. Sets target framerate, screen orientation,
-    /// and other app-level configuration.
+    /// and other app-level configuration. Also handles boot from _Preload scene.
     /// </summary>
     public static class AppInitializer
     {
@@ -28,6 +29,17 @@ namespace MariamJongle.Core
             QualitySettings.vSyncCount = 0;
 
             Debug.Log("[MariamJongle] App initialized - 60 FPS, Portrait mode");
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void OnFirstSceneLoaded()
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            if (sceneName == "_Preload")
+            {
+                Debug.Log("[MariamJongle] Boot from _Preload -> loading MainMenu");
+                SceneManager.LoadScene("MainMenu");
+            }
         }
     }
 }

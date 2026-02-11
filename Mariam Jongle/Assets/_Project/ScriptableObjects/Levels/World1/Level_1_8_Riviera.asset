@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 628ce9b2f9665433f8ffeb79a284f2f4, type: 3}
+  m_Name: Level_1_8_Riviera
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.LevelData
+  levelId: 1-8
+  levelName: Riviera
+  locationName: Quartier Riviera
+  description: "One-armed bandit! Survive without Epaule!"
+  worldIndex: 1
+  levelIndex: 8
+  thumbnail: {fileID: 0}
+  objective: {fileID: 11400000, guid: f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1, type: 2}
+  levelType: 0
+  targetScore: 2000
+  targetTime: 0
+  targetStars: 0
+  targetMember:
+  star1Threshold: 1500
+  star2Threshold: 2500
+  star3Threshold: 3500
+  baseSpeedMultiplier: 1.2
+  speedType: 0
+  initialSpeedMultiplier: 1.2
+  speedIncreaseRate: 0
+  starPattern: {fileID: 11400000, guid: 33b2f571989ea47278ac40333fa58029, type: 2}
+  starSpawnInterval: 1.25
+  starSpawnRate: 1.25
+  piedEnabled: 1
+  teteEnabled: 1
+  epauleEnabled: 0
+  environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
+  musicOverride: {fileID: 0}
+  stagePrefabName:
+  musicTrackName:
+  baseCaurisReward: 40
+  caurisPerStar: 12
+  calculatedDifficulty: 0

@@ -10,6 +10,50 @@ namespace MariamJongle.Core
     /// </summary>
     public static class GameEvents
     {
+        // Reset all static events when entering Play mode (handles disabled domain reload)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            OnGameStateChanged = null;
+            OnGameStart = null;
+            OnGameOver = null;
+            OnGamePause = null;
+            OnGameResume = null;
+            OnButtonPressed = null;
+            OnBarDepleted = null;
+            OnBarValueChanged = null;
+            OnMemberBarHit = null;
+            OnScoreChanged = null;
+            OnScorePopup = null;
+            OnComboChanged = null;
+            OnComboMilestone = null;
+            OnComboLost = null;
+            OnStarSpawned = null;
+            OnStarCollected = null;
+            OnStarMissed = null;
+            OnMemberHit = null;
+            OnSpeedMultiplierChanged = null;
+            OnMusicBPMChanged = null;
+            OnLevelCompleted = null;
+            OnCaurisEarned = null;
+            OnTutorialStart = null;
+            OnTutorialStepChanged = null;
+            OnTutorialComplete = null;
+            OnSaveCompleted = null;
+            OnSaveError = null;
+            OnAdRewardEarned = null;
+            OnAdFailed = null;
+            OnItemPurchased = null;
+            OnEquipmentChanged = null;
+            OnLevelLoaded = null;
+            OnLevelObjectiveProgress = null;
+            OnLevelWon = null;
+            OnDifficultyPhaseChanged = null;
+            OnLivesChanged = null;
+            OnBallHeightChanged = null;
+            OnBallDropped = null;
+        }
+
         // --- Game State ---
         public static event Action<GameState> OnGameStateChanged;
         public static event Action OnGameStart;

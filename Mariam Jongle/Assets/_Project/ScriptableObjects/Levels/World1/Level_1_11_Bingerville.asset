@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 628ce9b2f9665433f8ffeb79a284f2f4, type: 3}
+  m_Name: Level_1_11_Bingerville
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.LevelData
+  levelId: 1-11
+  levelName: Bingerville
+  locationName: Quartier Bingerville
+  description: "Rafale d'\xE9toiles !"
+  worldIndex: 1
+  levelIndex: 11
+  thumbnail: {fileID: 0}
+  objective: {fileID: 11400000, guid: c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4, type: 2}
+  levelType: 2
+  targetScore: 0
+  targetTime: 0
+  targetStars: 15
+  targetMember:
+  star1Threshold: 10
+  star2Threshold: 15
+  star3Threshold: 20
+  baseSpeedMultiplier: 1.2
+  speedType: 0
+  initialSpeedMultiplier: 1.2
+  speedIncreaseRate: 0
+  starPattern: {fileID: 11400000, guid: 3ee559a3158c44402853543c815aef28, type: 2}
+  starSpawnInterval: 1.25
+  starSpawnRate: 2
+  piedEnabled: 1
+  teteEnabled: 1
+  epauleEnabled: 1
+  environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
+  musicOverride: {fileID: 0}
+  stagePrefabName:
+  musicTrackName:
+  baseCaurisReward: 55
+  caurisPerStar: 15
+  calculatedDifficulty: 0

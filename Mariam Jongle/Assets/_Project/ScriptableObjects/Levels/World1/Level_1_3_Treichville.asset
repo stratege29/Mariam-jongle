@@ -15,26 +15,26 @@ MonoBehaviour:
   levelId: 1-3
   levelName: Treichville
   locationName: Quartier Treichville
-  description: Tiens bon dans le quartier ! Premier objectif de survie.
+  description: "Gamme musicale : Ma\xEEtrise les 3 membres (90 BPM) - \xC9paule d\xE9bloqu\xE9e !"
   worldIndex: 1
   levelIndex: 3
   thumbnail: {fileID: 0}
-  objective: {fileID: 11400000, guid: 0d5c55aab20934a7b99da6784f74442f, type: 2}
-  levelType: 1
+  objective: {fileID: 11400000, guid: 55f691be17d5436d80728c44a7e38da9, type: 2}
+  levelType: 2
   targetScore: 0
-  targetTime: 45
-  targetStars: 0
-  targetMember: 
-  star1Threshold: 45
-  star2Threshold: 60
-  star3Threshold: 75
+  targetTime: 0
+  targetStars: 10
+  targetMember:
+  star1Threshold: 8
+  star2Threshold: 12
+  star3Threshold: 15
   baseSpeedMultiplier: 1
   speedType: 0
   initialSpeedMultiplier: 1
-  speedIncreaseRate: 0.01
-  starPattern: {fileID: 11400000, guid: 33b2f571989ea47278ac40333fa58029, type: 2}
-  starSpawnInterval: 3
-  starSpawnRate: 3
+  speedIncreaseRate: 0
+  starPattern: {fileID: 11400000, guid: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a0, type: 2}
+  starSpawnInterval: 2.67
+  starSpawnRate: 2.67
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1

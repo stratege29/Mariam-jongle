@@ -8,7 +8,7 @@ namespace MariamJongle.Utils
 {
     public class DebugOverlay : MonoBehaviour
     {
-        [SerializeField] private KeyCode toggleKey = KeyCode.BackQuote;
+        [SerializeField] private KeyCode toggleKey = KeyCode.F1;
 
         private bool showOverlay;
         private float deltaTime;

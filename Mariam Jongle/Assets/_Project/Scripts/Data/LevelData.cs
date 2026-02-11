@@ -132,8 +132,18 @@ namespace MariamJongle.Data
             return baseCaurisReward + (caurisPerStar * 3);
         }
 
+        #if UNITY_EDITOR
+        private bool _isValidating;
+        #endif
+
         private void OnValidate()
         {
+            #if UNITY_EDITOR
+            // Guard against recursive OnValidate calls during asset reimport
+            if (_isValidating) return;
+            _isValidating = true;
+            #endif
+
             if (string.IsNullOrEmpty(levelId))
             {
                 levelId = $"{worldIndex}-{levelIndex}";
@@ -142,6 +152,10 @@ namespace MariamJongle.Data
             initialSpeedMultiplier = baseSpeedMultiplier;
             starSpawnRate = starSpawnInterval;
             CalculateDifficulty();
+
+            #if UNITY_EDITOR
+            _isValidating = false;
+            #endif
         }
     }
 

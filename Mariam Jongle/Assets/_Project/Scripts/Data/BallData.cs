@@ -35,9 +35,36 @@ namespace MariamJongle.Data
         [Range(1f, 2f)]
         public float scoreMultiplier = 1f;
 
+        [Header("Gameplay Extended")]
+        [Range(0f, 1f)]
+        public float starFrequencyBonus;
+        [Range(0f, 0.5f)]
+        public float perfectZoneMod;
+
+        [Header("Special Effect")]
+        public BallSpecialEffect specialEffect;
+        public float specialEffectValue;
+        public float specialEffectInterval;
+
         [Header("Visual")]
         public GameObject prefab;
         public Material ballMaterial;
         public Color glowColor = Color.white;
+
+        [Header("Visual Effects")]
+        public TrailRenderer trailPrefab;
+        public ParticleSystem hitEffectPrefab;
+    }
+
+    public enum BallSpecialEffect
+    {
+        None,
+        AutoClutchRebound,
+        AccelerateOverTime,
+        RandomFreeze,
+        ConsecutivePerfectCombo,
+        BonusPiedPoints,
+        ChangeProperties,
+        AllBonusUp
     }
 }

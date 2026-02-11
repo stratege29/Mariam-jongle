@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca77665cf012743f7abb4f7086661039, type: 3}
+  m_Name: Obj_1_16_Boss120
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.SurvivalObjective
+  objectiveId: OBJ_1_16
+  displayName: Boss 120s
+  description: Traverse le pont!
+  icon: {fileID: 0}
+  star1Threshold: 60
+  star2Threshold: 90
+  star3Threshold: 120
+  targetTime: 120

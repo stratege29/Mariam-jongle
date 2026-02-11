@@ -26,6 +26,9 @@ namespace MariamJongle.Systems
         private int sequenceIndex = 0;
         private bool isSpawning = false;
         private Coroutine spawnCoroutine;
+        private bool inSilence = false;
+        private bool inBurst = false;
+        private int burstRemaining = 0;
 
         /// <summary>
         /// Sets the star pattern to use.
@@ -108,6 +111,24 @@ namespace MariamJongle.Systems
                 case PatternType.Sequence:
                     SpawnSequenceStar();
                     break;
+                case PatternType.Double:
+                    SpawnDoubleStar();
+                    break;
+                case PatternType.Triple:
+                    SpawnTripleStar();
+                    break;
+                case PatternType.Burst:
+                    SpawnBurstStar();
+                    break;
+                case PatternType.Silence:
+                    SpawnSilenceStar();
+                    break;
+                case PatternType.PingPong:
+                    SpawnPingPongStar();
+                    break;
+                case PatternType.Stairs:
+                    SpawnStairsStar();
+                    break;
                 default:
                     SpawnRandomStar();
                     break;
@@ -140,12 +161,109 @@ namespace MariamJongle.Systems
             GameEvents.FireStarSpawned(memberName);
         }
 
+        private void SpawnDoubleStar()
+        {
+            MemberType[] all = { MemberType.Pied, MemberType.Tete, MemberType.Epaule };
+            int first = Random.Range(0, all.Length);
+            int second = (first + 1 + Random.Range(0, all.Length - 1)) % all.Length;
+
+            OnStarSpawn?.Invoke(all[first]);
+            GameEvents.FireStarSpawned(all[first].ToString().ToLower());
+            OnStarSpawn?.Invoke(all[second]);
+            GameEvents.FireStarSpawned(all[second].ToString().ToLower());
+            OnMultiStarSpawn?.Invoke(new[] { all[first], all[second] });
+        }
+
+        private void SpawnTripleStar()
+        {
+            MemberType[] triple = { MemberType.Pied, MemberType.Tete, MemberType.Epaule };
+            foreach (var member in triple)
+            {
+                OnStarSpawn?.Invoke(member);
+                GameEvents.FireStarSpawned(member.ToString().ToLower());
+            }
+            OnMultiStarSpawn?.Invoke(triple);
+        }
+
+        private void SpawnBurstStar()
+        {
+            if (!inBurst && currentPattern != null)
+            {
+                inBurst = true;
+                burstRemaining = currentPattern.burstCount;
+            }
+
+            SpawnRandomStar();
+
+            burstRemaining--;
+            if (burstRemaining <= 0)
+            {
+                inBurst = false;
+            }
+        }
+
+        private void SpawnSilenceStar()
+        {
+            if (!inSilence && Random.value < 0.2f)
+            {
+                inSilence = true;
+                return;
+            }
+
+            if (inSilence)
+            {
+                inSilence = false;
+                int count = currentPattern != null ? currentPattern.starsAfterSilence : 4;
+                for (int i = 0; i < count; i++)
+                {
+                    SpawnRandomStar();
+                }
+                return;
+            }
+
+            SpawnRandomStar();
+        }
+
+        private void SpawnPingPongStar()
+        {
+            MemberType[] pingPong = { MemberType.Pied, MemberType.Epaule };
+            MemberType selected = pingPong[sequenceIndex % 2];
+            sequenceIndex++;
+
+            OnStarSpawn?.Invoke(selected);
+            GameEvents.FireStarSpawned(selected.ToString().ToLower());
+        }
+
+        private void SpawnStairsStar()
+        {
+            MemberType[] stairs = {
+                MemberType.Pied, MemberType.Tete, MemberType.Epaule,
+                MemberType.Tete, MemberType.Pied
+            };
+            MemberType selected = stairs[sequenceIndex % stairs.Length];
+            sequenceIndex++;
+
+            OnStarSpawn?.Invoke(selected);
+            GameEvents.FireStarSpawned(selected.ToString().ToLower());
+        }
+
         private float GetNextDelay()
         {
             float baseDelay = spawnInterval;
             if (currentPattern != null)
             {
-                baseDelay = currentPattern.GetNextDelay();
+                if (inBurst && currentPattern.isBurst)
+                {
+                    baseDelay = currentPattern.burstInterval;
+                }
+                else if (inSilence && currentPattern.hasSilence)
+                {
+                    baseDelay = currentPattern.silenceDuration;
+                }
+                else
+                {
+                    baseDelay = currentPattern.GetNextDelay();
+                }
             }
             return baseDelay / Mathf.Max(0.1f, speedMultiplier);
         }
@@ -166,6 +284,9 @@ namespace MariamJongle.Systems
         public void ResetSequence()
         {
             sequenceIndex = 0;
+            inBurst = false;
+            inSilence = false;
+            burstRemaining = 0;
         }
     }
 }

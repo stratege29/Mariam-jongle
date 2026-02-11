@@ -39,6 +39,18 @@ namespace MariamJongle.Data
         [Range(0f, 0.3f)]
         public float scoreBonus = 0f;
 
+        [Header("Special Abilities")]
+        [Tooltip("Bonus points per PIED tap (Hassan = 5)")]
+        public int piedBonusPoints;
+
+        [Header("Difficulty")]
+        [Range(0.8f, 1.2f)]
+        public float difficultyModifier = 1.0f;
+
+        [Header("Alternative Unlock")]
+        public bool hasAlternativeUnlock;
+        public int alternativeUnlockCaurisCost;
+
         [Header("Audio")]
         public AudioClip[] voiceClutch;
         public AudioClip[] voiceCombo5;

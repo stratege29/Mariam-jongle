@@ -12,6 +12,14 @@ namespace MariamJongle.Core
         private static readonly object _lock = new object();
         private static bool _applicationIsQuitting;
 
+        // Reset static state when entering Play mode (handles disabled domain reload)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _instance = null;
+            _applicationIsQuitting = false;
+        }
+
         public static T Instance
         {
             get

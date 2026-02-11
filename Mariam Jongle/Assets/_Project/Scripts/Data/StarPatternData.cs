@@ -31,6 +31,26 @@ namespace MariamJongle.Data
         [Range(2f, 6f)]
         public float starDuration = 4f;
 
+        [Header("Multi-Stars (for Double/Triple)")]
+        [Range(1, 3)]
+        public int simultaneousStars = 1;
+        [Range(0f, 0.5f)]
+        public float multiStarDelay = 0.1f;
+
+        [Header("Burst Settings")]
+        public bool isBurst;
+        [Range(2, 10)]
+        public int burstCount = 5;
+        [Range(0.1f, 1f)]
+        public float burstInterval = 0.3f;
+
+        [Header("Silence Settings")]
+        public bool hasSilence;
+        [Range(2f, 10f)]
+        public float silenceDuration = 5f;
+        [Range(1, 8)]
+        public int starsAfterSilence = 4;
+
         public MemberType GetNextMember(int currentIndex)
         {
             switch (patternType)

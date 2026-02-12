@@ -26,6 +26,11 @@ namespace MariamJongle.Data
         [Tooltip("Assign a LevelObjective ScriptableObject (Score, Survival, or Combo)")]
         public LevelObjective objective;
 
+        [Header("Time Limit")]
+        [Tooltip("Maximum duration in seconds - level ends when time runs out")]
+        [Range(30f, 180f)]
+        public float maxDuration = 60f;
+
         [Header("Legacy Objective (kept for compatibility)")]
         public LevelType levelType;
         public int targetScore;      // For Score type

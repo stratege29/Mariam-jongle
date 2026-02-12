@@ -45,3 +45,5 @@ MonoBehaviour:
   baseCaurisReward: 30
   caurisPerStar: 10
   calculatedDifficulty: 0
+  maxDuration: 70
+  bossPhases: {fileID: 0}

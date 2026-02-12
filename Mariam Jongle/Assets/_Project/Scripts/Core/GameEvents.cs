@@ -52,6 +52,7 @@ namespace MariamJongle.Core
             OnLivesChanged = null;
             OnBallHeightChanged = null;
             OnBallDropped = null;
+            OnBossPhaseChanged = null;
         }
 
         // --- Game State ---
@@ -126,6 +127,14 @@ namespace MariamJongle.Core
         public static event Action<float> OnBallHeightChanged; // normalizedHeight (0 = ground, 1 = peak)
         public static event Action OnBallDropped;               // ball hit the ground
 
+        // --- Boss ---
+        /// <summary>
+        /// Fired when a boss level transitions to a new phase.
+        /// int: phase number (1-8 for level 1-16)
+        /// string: pattern type name ("Sequence", "Random", "Mixed", etc.)
+        /// </summary>
+        public static event Action<int, string> OnBossPhaseChanged;
+
         // --- Invoke helpers ---
         public static void FireGameStateChanged(GameState state) => OnGameStateChanged?.Invoke(state);
         public static void FireGameStart() => OnGameStart?.Invoke();
@@ -181,5 +190,7 @@ namespace MariamJongle.Core
 
         public static void FireBallHeightChanged(float normalizedHeight) => OnBallHeightChanged?.Invoke(normalizedHeight);
         public static void FireBallDropped() => OnBallDropped?.Invoke();
+
+        public static void FireBossPhaseChanged(int phase, string patternName) => OnBossPhaseChanged?.Invoke(phase, patternName);
     }
 }

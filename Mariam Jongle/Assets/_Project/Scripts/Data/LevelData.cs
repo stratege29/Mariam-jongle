@@ -64,6 +64,10 @@ namespace MariamJongle.Data
         public string stagePrefabName;  // "Stage_Abidjan"
         public string musicTrackName;   // "Gameplay_90BPM"
 
+        [Header("Boss Configuration (Optional)")]
+        [Tooltip("Boss phase data for multi-phase boss levels (Level 1-16, etc.)")]
+        public BossPhaseData bossPhases;
+
         [Header("Rewards")]
         [Range(10, 500)]
         public int baseCaurisReward = 20;

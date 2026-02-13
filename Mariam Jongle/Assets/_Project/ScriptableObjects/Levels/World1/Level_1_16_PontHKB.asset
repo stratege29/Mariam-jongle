@@ -20,11 +20,12 @@ MonoBehaviour:
   levelIndex: 16
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9, type: 2}
+  maxDuration: 120
   levelType: 5
   targetScore: 0
   targetTime: 120
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 60
   star2Threshold: 90
   star3Threshold: 120
@@ -40,10 +41,9 @@ MonoBehaviour:
   epauleEnabled: 1
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
-  stagePrefabName:
-  musicTrackName:
+  stagePrefabName: 
+  musicTrackName: 
+  bossPhases: {fileID: 11400000, guid: 6863681759dd641239dc06ce46f59f7d, type: 2}
   baseCaurisReward: 200
   caurisPerStar: 30
-  calculatedDifficulty: 0
-  maxDuration: 120
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.64125

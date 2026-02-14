@@ -1,5 +1,6 @@
 using UnityEngine;
 using MariamJongle.Core;
+using MariamJongle.Gameplay;
 
 namespace MariamJongle.Input
 {
@@ -14,12 +15,28 @@ namespace MariamJongle.Input
         [SerializeField] private KeyCode teteKey = KeyCode.S;
         [SerializeField] private KeyCode epauleKey = KeyCode.D;
         [SerializeField] private KeyCode bonusKey = KeyCode.Space;
+        [SerializeField] private KeyCode djembeKey = KeyCode.F;
 
         [Header("Haptic Feedback")]
         [SerializeField] private bool hapticEnabled = true;
         [SerializeField] private float hapticCooldown = 0.05f;
 
         private float lastHapticTime;
+
+        private void OnEnable()
+        {
+            GameEvents.OnButtonPressed += HandleButtonAccepted;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnButtonPressed -= HandleButtonAccepted;
+        }
+
+        private void HandleButtonAccepted(string member)
+        {
+            TriggerHaptic();
+        }
 
         private void Update()
         {
@@ -35,6 +52,8 @@ namespace MariamJongle.Input
                 TriggerButton("epaule");
             if (UnityEngine.Input.GetKeyDown(bonusKey))
                 TriggerButton("bonus");
+            if (UnityEngine.Input.GetKeyDown(djembeKey))
+                TriggerDjembe();
             #endif
         }
 
@@ -43,10 +62,31 @@ namespace MariamJongle.Input
         public void OnTeteButtonPressed() => TriggerButton("tete");
         public void OnEpauleButtonPressed() => TriggerButton("epaule");
         public void OnBonusButtonPressed() => TriggerButton("bonus");
+        public void OnDjembeButtonPressed() => TriggerDjembe();
 
         private void TriggerButton(string member)
         {
-            GameEvents.FireButtonPressed(member);
+            // If FatigueSystem exists, it gates the input and fires FireButtonPressed if allowed.
+            // If not in scene, fall back to direct FireButtonPressed for backwards compatibility.
+            if (FatigueSystem.Instance != null)
+            {
+                GameEvents.FireButtonAttempted(member);
+            }
+            else
+            {
+                GameEvents.FireButtonPressed(member);
+                TriggerHaptic();
+            }
+        }
+
+        private void TriggerDjembe()
+        {
+            // Djembe bypasses FatigueSystem — it's not a member button.
+            // GrooveSystem handles its own penalties (off-beat = -5%).
+            if (GrooveSystem.Instance != null)
+            {
+                GrooveSystem.Instance.HandleDjembeTap();
+            }
             TriggerHaptic();
         }
 

@@ -1,11 +1,13 @@
 using UnityEngine;
 using MariamJongle.Core;
+using MariamJongle.Gameplay;
 
 namespace MariamJongle.Utils
 {
     /// <summary>
     /// Adds screen shake to the camera on successful ball bounces.
     /// Intensity varies by body part: foot = strongest, head = lightest.
+    /// Groove tier amplifies shake intensity (+15% per tier).
     /// Attach to the Main Camera.
     /// </summary>
     public class CameraShake : MonoBehaviour
@@ -65,7 +67,16 @@ namespace MariamJongle.Utils
                 _ => 0.5f
             };
 
-            Shake(baseIntensity * mult, baseDuration);
+            float intensity = baseIntensity * mult;
+
+            // Groove amplifies shake — the game "vibrates" more at high groove
+            if (GrooveSystem.Instance != null)
+            {
+                float grooveBoost = 1f + (GrooveSystem.Instance.GrooveTier * 0.15f);
+                intensity *= grooveBoost;
+            }
+
+            Shake(intensity, baseDuration);
         }
 
         public void Shake(float intensity, float duration)

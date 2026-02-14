@@ -67,6 +67,12 @@ namespace MariamJongle.Editor
             var scObj = CreateChild(managers, "StarController");
             var sc = scObj.AddComponent<StarController>();
 
+            var btObj = CreateChild(managers, "BeatTracker");
+            var bt = btObj.AddComponent<BeatTracker>();
+
+            var gsObj = CreateChild(managers, "GrooveSystem");
+            var gs = gsObj.AddComponent<GrooveSystem>();
+
             // AudioManager (PersistentSingleton - must be root for DontDestroyOnLoad)
             var amObj = CreateEmpty("AudioManager");
             var am = amObj.AddComponent<AudioManager>();
@@ -321,8 +327,129 @@ namespace MariamJongle.Editor
             SetPrivateField(comboUI, "milestoneText", milestoneObj.GetComponent<TextMeshProUGUI>());
             SetPrivateField(comboUI, "milestoneRect", milestoneObj.GetComponent<RectTransform>());
 
+            // --- Groove Indicator (header) ---
+            var grooveContainer = CreateUIChild(header, "GrooveContainer");
+            var grooveContainerLayout = grooveContainer.AddComponent<VerticalLayoutGroup>();
+            grooveContainerLayout.childAlignment = TextAnchor.MiddleRight;
+            grooveContainerLayout.spacing = 2;
+            grooveContainerLayout.childControlWidth = true;
+            grooveContainerLayout.childControlHeight = true;
+            grooveContainerLayout.childForceExpandWidth = true;
+            grooveContainerLayout.childForceExpandHeight = false;
+
+            // Groove bar background
+            var grooveBarBg = CreateUIChild(grooveContainer, "GrooveBarBG");
+            var grooveBarBgImg = grooveBarBg.AddComponent<Image>();
+            grooveBarBgImg.color = new Color(0.15f, 0.15f, 0.2f, 0.8f);
+            grooveBarBgImg.raycastTarget = false;
+            var grooveBarBgLE = grooveBarBg.AddComponent<LayoutElement>();
+            grooveBarBgLE.preferredHeight = 20;
+
+            // Groove bar fill (child of bg for overlay)
+            var grooveBarFillObj = CreateUIChild(grooveBarBg, "GrooveBarFill");
+            var grooveBarFillRect = grooveBarFillObj.GetComponent<RectTransform>();
+            grooveBarFillRect.anchorMin = Vector2.zero;
+            grooveBarFillRect.anchorMax = Vector2.one;
+            grooveBarFillRect.offsetMin = Vector2.zero;
+            grooveBarFillRect.offsetMax = Vector2.zero;
+            var grooveBarFillImg = grooveBarFillObj.AddComponent<Image>();
+            grooveBarFillImg.type = Image.Type.Filled;
+            grooveBarFillImg.fillMethod = Image.FillMethod.Horizontal;
+            grooveBarFillImg.fillAmount = 0f;
+            grooveBarFillImg.color = new Color(0.4f, 0.4f, 0.4f);
+            grooveBarFillImg.raycastTarget = false;
+
+            // Groove percent label
+            var groovePercentObj = CreateTMPText(grooveContainer, "GroovePercent", "0%", 16, TextAlignmentOptions.Right);
+            groovePercentObj.GetComponent<TextMeshProUGUI>().color = new Color(0.8f, 0.8f, 0.8f);
+            groovePercentObj.GetComponent<LayoutElement>().preferredHeight = 20;
+
+            // Tier label
+            var grooveTierObj = CreateTMPText(grooveContainer, "GrooveTierLabel", "", 14, TextAlignmentOptions.Right);
+            grooveTierObj.GetComponent<TextMeshProUGUI>().fontStyle = FontStyles.Bold;
+            grooveTierObj.GetComponent<LayoutElement>().preferredHeight = 18;
+
+            // Tier change flash (full width overlay)
+            var tierFlashObj = CreateUIChild(grooveContainer, "TierChangeFlash");
+            StretchFull(tierFlashObj);
+            var tierFlashImg = tierFlashObj.AddComponent<Image>();
+            tierFlashImg.color = new Color(1, 1, 1, 0);
+            tierFlashImg.raycastTarget = false;
+
+            var grooveUI = grooveContainer.AddComponent<GrooveUI>();
+            SetPrivateField(grooveUI, "grooveBarFill", grooveBarFillImg);
+            SetPrivateField(grooveUI, "percentLabel", groovePercentObj.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(grooveUI, "tierLabel", grooveTierObj.GetComponent<TextMeshProUGUI>());
+            SetPrivateField(grooveUI, "tierChangeFlash", tierFlashImg);
+
             // Pause Button
             var pauseBtn = CreateButton(header, "PauseButton", "||", 40);
+
+            // --- Djembe Area (above controls) ---
+            var djembeArea = CreateUIChild(safeArea, "DjembeArea");
+            var djembeAreaRect = djembeArea.GetComponent<RectTransform>();
+            djembeAreaRect.anchorMin = new Vector2(0.15f, 0.12f);
+            djembeAreaRect.anchorMax = new Vector2(0.85f, 0.19f);
+            djembeAreaRect.offsetMin = new Vector2(0, 10);
+            djembeAreaRect.offsetMax = new Vector2(0, 0);
+
+            // Djembe button background
+            var djembeBtnObj = CreateUIChild(djembeArea, "DjembeButton");
+            StretchFull(djembeBtnObj);
+            var djembeBg = djembeBtnObj.AddComponent<Image>();
+            djembeBg.color = new Color(0.55f, 0.27f, 0.07f, 0.95f); // warm brown (#8B4513)
+            djembeBg.raycastTarget = true;
+
+            // Rounded look shadow
+            var djembeShadow = djembeBtnObj.AddComponent<Shadow>();
+            djembeShadow.effectColor = new Color(0, 0, 0, 0.5f);
+            djembeShadow.effectDistance = new Vector2(2, -3);
+
+            // Beat ring (centered circle that pulses)
+            var beatRingObj = CreateUIChild(djembeBtnObj, "BeatRing");
+            var beatRingRect = beatRingObj.GetComponent<RectTransform>();
+            beatRingRect.anchorMin = new Vector2(0.5f, 0.5f);
+            beatRingRect.anchorMax = new Vector2(0.5f, 0.5f);
+            beatRingRect.sizeDelta = new Vector2(90, 90);
+            var beatRingImg = beatRingObj.AddComponent<Image>();
+            beatRingImg.color = Color.white;
+            beatRingImg.raycastTarget = false;
+            // Load beat ring sprite if available
+            var beatRingSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/UI/Icons/icon_djembe.png");
+            if (beatRingSprite != null)
+                beatRingImg.sprite = beatRingSprite;
+
+            // Groove ring fill (circle around beat ring)
+            var grooveRingObj = CreateUIChild(djembeBtnObj, "GrooveRingFill");
+            var grooveRingRect = grooveRingObj.GetComponent<RectTransform>();
+            grooveRingRect.anchorMin = new Vector2(0.5f, 0.5f);
+            grooveRingRect.anchorMax = new Vector2(0.5f, 0.5f);
+            grooveRingRect.sizeDelta = new Vector2(110, 110);
+            var grooveRingImg = grooveRingObj.AddComponent<Image>();
+            grooveRingImg.type = Image.Type.Filled;
+            grooveRingImg.fillMethod = Image.FillMethod.Radial360;
+            grooveRingImg.fillAmount = 0f;
+            grooveRingImg.color = new Color(0.4f, 0.4f, 0.4f);
+            grooveRingImg.raycastTarget = false;
+
+            // Accuracy label
+            var djAccLabelObj = CreateTMPText(djembeBtnObj, "AccuracyLabel", "", 24, TextAlignmentOptions.Center);
+            var djAccLabelRect = djAccLabelObj.GetComponent<RectTransform>();
+            djAccLabelRect.anchorMin = new Vector2(0.6f, 0.1f);
+            djAccLabelRect.anchorMax = new Vector2(1f, 0.9f);
+            djAccLabelRect.offsetMin = Vector2.zero;
+            djAccLabelRect.offsetMax = Vector2.zero;
+            var djAccTmp = djAccLabelObj.GetComponent<TextMeshProUGUI>();
+            djAccTmp.alpha = 0f;
+            djAccTmp.fontStyle = FontStyles.Bold;
+
+            // DjembeButtonUI component
+            var djembeUI = djembeBtnObj.AddComponent<DjembeButtonUI>();
+            SetPrivateField(djembeUI, "background", djembeBg);
+            SetPrivateField(djembeUI, "beatRing", beatRingImg);
+            SetPrivateField(djembeUI, "grooveRingFill", grooveRingImg);
+            SetPrivateField(djembeUI, "accuracyLabel", djAccTmp);
+            SetPrivateField(djembeUI, "buttonRect", djembeBtnObj.GetComponent<RectTransform>());
 
             // --- Controls Area (bottom) ---
             var controls = CreateUIChild(safeArea, "ControlsArea");
@@ -426,15 +553,16 @@ namespace MariamJongle.Editor
                     barSegments[j] = segImg;
                 }
 
-                // --- Star indicator (gold badge, top-right) ---
+                // --- Star indicator (star shape, top-right) ---
                 var starInd = CreateUIChild(blockObj, "StarIndicator");
                 starInd.SetActive(false);
                 var starImg = starInd.AddComponent<Image>();
-                starImg.color = new Color(1f, 0.84f, 0f);
+                starImg.color = new Color(1f, 0.84f, 0f); // gold tint, star sprite applied at runtime
                 starImg.raycastTarget = false;
+                starImg.preserveAspect = true;
                 var starIndRect = starInd.GetComponent<RectTransform>();
-                starIndRect.anchorMin = new Vector2(0.70f, 0.82f);
-                starIndRect.anchorMax = new Vector2(0.95f, 0.97f);
+                starIndRect.anchorMin = new Vector2(0.65f, 0.75f);
+                starIndRect.anchorMax = new Vector2(0.98f, 0.98f);
                 starIndRect.offsetMin = Vector2.zero;
                 starIndRect.offsetMax = Vector2.zero;
 
@@ -643,6 +771,7 @@ namespace MariamJongle.Editor
             SetPrivateField(uiManager, "gameOverPanel", gameOverPanel);
             SetPrivateField(uiManager, "resultPanel", resultPanelObj);
             SetPrivateField(uiManager, "comboEffectContainer", comboEffects);
+            SetPrivateField(uiManager, "djembePanel", djembeArea);
             SetPrivateField(uiManager, "safeAreaRect", safeArea.GetComponent<RectTransform>());
 
             // ===== WIRE GAMEMANAGER =====
@@ -653,6 +782,8 @@ namespace MariamJongle.Editor
             SetPrivateField(gm, "scoreSystem", ss);
             SetPrivateField(gm, "comboSystem", cs);
             SetPrivateField(gm, "difficultyManager", dm);
+            SetPrivateField(gm, "beatTracker", bt);
+            SetPrivateField(gm, "grooveSystem", gs);
 
             // ===== WIRE STARCONTROLLER =====
             SetPrivateField(sc, "bars", barControllers);
@@ -889,10 +1020,11 @@ namespace MariamJongle.Editor
 
             // AudioManager for MainMenu too (root for DontDestroyOnLoad)
             var amObj = new GameObject("AudioManager");
-            amObj.AddComponent<AudioManager>();
+            var amMenu = amObj.AddComponent<AudioManager>();
             var ms = amObj.AddComponent<AudioSource>();
             ms.playOnAwake = false;
             ms.loop = true;
+            SetPrivateField(amMenu, "musicSource", ms);
 
             // SceneLoader (PersistentSingleton - must be root for DontDestroyOnLoad)
             var slObj = new GameObject("SceneLoader");

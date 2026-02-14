@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b18b9e19bcb34b8c99c225e5dc94582, type: 3}
+  m_Name: Djembe_Dore 1
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.DjembeData
+  djembeId: Djembe_Dore
+  djembeName: Djembe_Dore
+  description: 
+  icon: {fileID: 0}
+  rarity: 2
+  perfectWindowBonus: 0
+  decayReduction: 0
+  perfectScoreBonus: 0
+  flowStateDurationBonus: 0
+  minimumGroove: 0
+  caurisPrice: 0
+  isPremium: 0
+  unlockCondition: 
+  requiredStars: 0
+  requiredWorld: 0

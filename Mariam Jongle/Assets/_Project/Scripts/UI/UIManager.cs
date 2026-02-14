@@ -15,6 +15,7 @@ namespace MariamJongle.UI
         [SerializeField] private GameObject gameOverPanel;
         [SerializeField] private GameObject resultPanel;
         [SerializeField] private GameObject comboEffectContainer;
+        [SerializeField] private GameObject djembePanel;
 
         [Header("Safe Area")]
         [SerializeField] private RectTransform safeAreaRect;
@@ -65,6 +66,7 @@ namespace MariamJongle.UI
         {
             SetActive(headerPanel, true);
             SetActive(controlsPanel, true);
+            SetActive(djembePanel, true);
             SetActive(pausePanel, false);
             SetActive(gameOverPanel, false);
             SetActive(comboEffectContainer, true);
@@ -79,12 +81,14 @@ namespace MariamJongle.UI
         {
             SetActive(gameOverPanel, true);
             SetActive(controlsPanel, false);
+            SetActive(djembePanel, false);
         }
 
         private void ShowResultUI()
         {
             SetActive(resultPanel, true);
             SetActive(controlsPanel, false);
+            SetActive(djembePanel, false);
         }
 
         private void HideAllPanels()
@@ -94,6 +98,7 @@ namespace MariamJongle.UI
             SetActive(pausePanel, false);
             SetActive(gameOverPanel, false);
             SetActive(resultPanel, false);
+            SetActive(djembePanel, false);
             SetActive(comboEffectContainer, false);
         }
 

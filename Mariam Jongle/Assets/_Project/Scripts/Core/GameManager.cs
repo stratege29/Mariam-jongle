@@ -20,6 +20,10 @@ namespace MariamJongle.Core
         [Header("Difficulty")]
         [SerializeField] private DifficultyManager difficultyManager;
 
+        [Header("Rhythm & Groove")]
+        [SerializeField] private BeatTracker beatTracker;
+        [SerializeField] private GrooveSystem grooveSystem;
+
         // Runtime state
         private GameState currentState = GameState.Menu;
         private bool isGriotMode;
@@ -52,6 +56,8 @@ namespace MariamJongle.Core
         public ScoreSystem Score => scoreSystem;
         public ComboSystem Combo => comboSystem;
         public MariamController Mariam => mariam;
+        public BeatTracker Beat => beatTracker;
+        public GrooveSystem Groove => grooveSystem;
 
         private void Start()
         {
@@ -125,6 +131,9 @@ namespace MariamJongle.Core
                 }
             }
 
+            if (beatTracker != null) beatTracker.ResetState();
+            if (grooveSystem != null) grooveSystem.ResetState();
+
             if (ball != null) ball.ResetState();
             if (mariam != null) mariam.ResetState();
             if (starController != null) starController.ResetState();
@@ -135,6 +144,9 @@ namespace MariamJongle.Core
                 LevelManager.Instance.LoadCurrentLevel();
                 LevelManager.Instance.StartLevel();
             }
+
+            // Reset fatigue AFTER level is loaded (needs level data to check tutorial leniency)
+            if (FatigueSystem.Instance != null) FatigueSystem.Instance.ResetState();
 
             SetState(GameState.Playing);
             GameEvents.FireGameStart();

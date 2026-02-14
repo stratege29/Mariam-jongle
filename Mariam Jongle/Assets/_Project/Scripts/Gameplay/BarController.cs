@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using MariamJongle.Core;
+using MariamJongle.Utils;
 
 namespace MariamJongle.Gameplay
 {
@@ -34,6 +35,7 @@ namespace MariamJongle.Gameplay
         private float blinkTimer;
         private float graceTimer;
         private float displayedValue = 100f;
+        private float accumulatedDrain = 0f;
         private Color segmentBaseColor;
         private static readonly Color DangerColor = new Color(1f, 0.15f, 0.1f);
         private static readonly Color WarningColor = new Color(1f, 0.65f, 0f);
@@ -46,14 +48,30 @@ namespace MariamJongle.Gameplay
         public bool HasStar => hasStar;
         public bool IsActive => isActive;
 
+        private void Start()
+        {
+            // Apply procedural star sprite to the indicator (replaces the default gold rectangle)
+            if (starIndicator != null)
+            {
+                var img = starIndicator.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.sprite = StarSprite.Get();
+                    img.preserveAspect = true;
+                }
+            }
+        }
+
         private void OnEnable()
         {
             GameEvents.OnButtonPressed += HandleButtonPressed;
+            GameEvents.OnBeat += ApplyBeatDrain;
         }
 
         private void OnDisable()
         {
             GameEvents.OnButtonPressed -= HandleButtonPressed;
+            GameEvents.OnBeat -= ApplyBeatDrain;
         }
 
         private void Update()
@@ -69,20 +87,19 @@ namespace MariamJongle.Gameplay
                 return;
             }
 
-            // Member bars drain at their own rate from DifficultyManager
+            // Member bars: accumulate drain each frame, apply on beat
             if (memberName != "bonus")
             {
                 if (DifficultyManager.Instance == null) return;
 
-                float drain = DifficultyManager.Instance.GetMemberDrainRate(memberName) * Time.deltaTime;
-                SetValue(currentValue - drain);
+                float baseDrain = DifficultyManager.Instance.GetMemberDrainRate(memberName) * Time.deltaTime;
 
-                if (currentValue <= 0f && !isDepleted)
-                {
-                    isDepleted = true;
-                    GameEvents.FireBarDepleted(memberName);
-                    GameManager.Instance.TriggerGameOver();
-                }
+                // Groove reduces drain rate
+                float grooveMultiplier = 1f;
+                if (GrooveSystem.Instance != null)
+                    grooveMultiplier = GrooveSystem.Instance.GetDrainMultiplier();
+
+                accumulatedDrain += baseDrain * grooveMultiplier;
             }
             // Bonus bar: drain only when star is active
             else if (hasStar)
@@ -103,6 +120,7 @@ namespace MariamJongle.Gameplay
             isActive = true;
             isDepleted = false;
             blinkTimer = 0f;
+            accumulatedDrain = 0f;
             graceTimer = 1f; // 1 second grace period before drain starts
             SetValue(memberName == "bonus" ? 0f : 100f);
             displayedValue = currentValue;
@@ -127,6 +145,34 @@ namespace MariamJongle.Gameplay
             if (hasStar)
             {
                 CollectStar();
+            }
+        }
+
+        /// <summary>
+        /// Applies accumulated drain in one pulse on the beat.
+        /// Bars "jump" visually on the beat instead of draining smoothly.
+        /// </summary>
+        private void ApplyBeatDrain()
+        {
+            if (!isActive || memberName == "bonus") return;
+
+            // Passive regen at high groove tiers
+            if (GrooveSystem.Instance != null && GrooveSystem.Instance.GrooveTier >= 3)
+            {
+                float regen = GrooveSystem.Instance.IsFlowState ? 2f : 1f;
+                SetValue(currentValue + regen);
+            }
+
+            if (accumulatedDrain <= 0f) return;
+
+            SetValue(currentValue - accumulatedDrain);
+            accumulatedDrain = 0f;
+
+            if (currentValue <= 0f && !isDepleted)
+            {
+                isDepleted = true;
+                GameEvents.FireBarDepleted(memberName);
+                GameManager.Instance.TriggerGameOver();
             }
         }
 

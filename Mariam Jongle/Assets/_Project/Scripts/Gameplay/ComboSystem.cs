@@ -57,10 +57,17 @@ namespace MariamJongle.Gameplay
 
         private void Update()
         {
-            // Check for combo timeout (no star collected for too long)
-            if (currentCombo > 0 && Time.time - lastStarTime > comboTimeout)
+            // Check for combo timeout, extended by groove tier
+            if (currentCombo > 0)
             {
-                LoseCombo();
+                float effectiveTimeout = comboTimeout;
+                if (GrooveSystem.Instance != null)
+                    effectiveTimeout *= GrooveSystem.Instance.GetComboTimeoutMultiplier();
+
+                if (Time.time - lastStarTime > effectiveTimeout)
+                {
+                    LoseCombo();
+                }
             }
         }
 

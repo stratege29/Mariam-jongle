@@ -5,6 +5,15 @@ using MariamJongle.Data;
 namespace MariamJongle.Core
 {
     /// <summary>
+    /// Reason why a button tap was blocked by the fatigue system.
+    /// </summary>
+    public enum FatigueBlockReason
+    {
+        MemberOverheated,
+        Cooldown
+    }
+
+    /// <summary>
     /// Central event bus for decoupled game communication.
     /// All game-wide events are declared here as static events.
     /// </summary>
@@ -20,6 +29,8 @@ namespace MariamJongle.Core
             OnGamePause = null;
             OnGameResume = null;
             OnButtonPressed = null;
+            OnButtonAttempted = null;
+            OnButtonBlocked = null;
             OnBarDepleted = null;
             OnBarValueChanged = null;
             OnMemberBarHit = null;
@@ -53,6 +64,18 @@ namespace MariamJongle.Core
             OnBallHeightChanged = null;
             OnBallDropped = null;
             OnBossPhaseChanged = null;
+            OnMemberOverheated = null;
+            OnMemberRecovered = null;
+            OnFatigueChanged = null;
+            OnBeat = null;
+            OnBeatPhase = null;
+            OnDjembeTap = null;
+            OnGrooveChanged = null;
+            OnGrooveTierChanged = null;
+            OnFlowStateActivated = null;
+            OnFlowStateEnded = null;
+            OnBeatAccuracy = null;
+            OnChainCombo = null;
         }
 
         // --- Game State ---
@@ -64,6 +87,13 @@ namespace MariamJongle.Core
 
         // --- Input ---
         public static event Action<string> OnButtonPressed; // "pied", "tete", "epaule", "bonus"
+        public static event Action<string> OnButtonAttempted; // Raw tap before fatigue gating
+        public static event Action<string, FatigueBlockReason> OnButtonBlocked; // Tap rejected by fatigue
+
+        // --- Fatigue ---
+        public static event Action<string> OnMemberOverheated;        // member entered fatigue lockout
+        public static event Action<string> OnMemberRecovered;         // member recovered from fatigue
+        public static event Action<string, float> OnFatigueChanged;   // member, level 0-1
 
         // --- Bars ---
         public static event Action<string> OnBarDepleted;          // memberName
@@ -127,6 +157,19 @@ namespace MariamJongle.Core
         public static event Action<float> OnBallHeightChanged; // normalizedHeight (0 = ground, 1 = peak)
         public static event Action OnBallDropped;               // ball hit the ground
 
+        // --- Beat & Rhythm ---
+        public static event Action OnBeat;                              // Fired every beat
+        public static event Action<float> OnBeatPhase;                  // 0-1 position within current beat
+        public static event Action<string> OnDjembeTap;                 // "perfect", "good", "miss"
+
+        // --- Groove ---
+        public static event Action<float> OnGrooveChanged;              // 0-100 groove level
+        public static event Action<int> OnGrooveTierChanged;            // 0-4 tier index
+        public static event Action OnFlowStateActivated;                // Entered tier 4 (100%)
+        public static event Action OnFlowStateEnded;                    // Left tier 4
+        public static event Action<string, int> OnBeatAccuracy;         // member, bonus points
+        public static event Action<int, bool> OnChainCombo;               // chainCount, isPerfect
+
         // --- Boss ---
         /// <summary>
         /// Fired when a boss level transitions to a new phase.
@@ -143,6 +186,8 @@ namespace MariamJongle.Core
         public static void FireGameResume() => OnGameResume?.Invoke();
 
         public static void FireButtonPressed(string member) => OnButtonPressed?.Invoke(member);
+        public static void FireButtonAttempted(string member) => OnButtonAttempted?.Invoke(member);
+        public static void FireButtonBlocked(string member, FatigueBlockReason reason) => OnButtonBlocked?.Invoke(member, reason);
 
         public static void FireBarDepleted(string member) => OnBarDepleted?.Invoke(member);
         public static void FireBarValueChanged(string member, float value) => OnBarValueChanged?.Invoke(member, value);
@@ -192,5 +237,19 @@ namespace MariamJongle.Core
         public static void FireBallDropped() => OnBallDropped?.Invoke();
 
         public static void FireBossPhaseChanged(int phase, string patternName) => OnBossPhaseChanged?.Invoke(phase, patternName);
+
+        public static void FireBeat() => OnBeat?.Invoke();
+        public static void FireBeatPhase(float phase) => OnBeatPhase?.Invoke(phase);
+        public static void FireDjembeTap(string accuracy) => OnDjembeTap?.Invoke(accuracy);
+        public static void FireGrooveChanged(float groove) => OnGrooveChanged?.Invoke(groove);
+        public static void FireGrooveTierChanged(int tier) => OnGrooveTierChanged?.Invoke(tier);
+        public static void FireFlowStateActivated() => OnFlowStateActivated?.Invoke();
+        public static void FireFlowStateEnded() => OnFlowStateEnded?.Invoke();
+        public static void FireBeatAccuracy(string member, int bonus) => OnBeatAccuracy?.Invoke(member, bonus);
+        public static void FireChainCombo(int count, bool perfect) => OnChainCombo?.Invoke(count, perfect);
+
+        public static void FireMemberOverheated(string member) => OnMemberOverheated?.Invoke(member);
+        public static void FireMemberRecovered(string member) => OnMemberRecovered?.Invoke(member);
+        public static void FireFatigueChanged(string member, float level) => OnFatigueChanged?.Invoke(member, level);
     }
 }

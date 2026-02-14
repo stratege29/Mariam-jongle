@@ -4,24 +4,16 @@ using MariamJongle.Core;
 namespace MariamJongle.Gameplay
 {
     /// <summary>
-    /// Optional rhythm sync: tracks the beat of the music
-    /// and awards bonus points for taps that align with the beat.
+    /// Rhythm scoring for member taps. Delegates beat tracking to BeatTracker
+    /// and awards bonus points when member taps land on the beat.
     /// </summary>
     public class RhythmSystem : MonoBehaviour
     {
-        [Header("BPM Settings")]
-        [SerializeField] private float currentBPM = 90f;
-        [SerializeField] private float beatTolerance = 0.15f; // seconds tolerance for "on beat"
-
         [Header("Rhythm Bonus")]
         [SerializeField] private int rhythmBonusPoints = 20;
 
-        private float beatInterval;
-        private float timeSinceLastBeat;
-        private int beatCount;
-
-        public float CurrentBPM => currentBPM;
-        public int BeatCount => beatCount;
+        public float CurrentBPM => BeatTracker.Instance != null ? BeatTracker.Instance.CurrentBPM : 90f;
+        public int BeatCount => BeatTracker.Instance != null ? BeatTracker.Instance.BeatCount : 0;
 
         private void OnEnable()
         {
@@ -35,72 +27,50 @@ namespace MariamJongle.Gameplay
             GameEvents.OnButtonPressed -= HandleButtonPressed;
         }
 
-        private void Start()
-        {
-            UpdateBeatInterval();
-        }
-
-        private void Update()
-        {
-            if (GameManager.Instance == null) return;
-            if (GameManager.Instance.CurrentState != GameState.Playing) return;
-
-            timeSinceLastBeat += Time.deltaTime;
-
-            if (timeSinceLastBeat >= beatInterval)
-            {
-                timeSinceLastBeat -= beatInterval;
-                beatCount++;
-            }
-        }
-
-        public void SetBPM(float bpm)
-        {
-            currentBPM = bpm;
-            UpdateBeatInterval();
-        }
-
         private void HandleBPMChanged(string trackName)
         {
-            // Extract BPM from track name
+            if (BeatTracker.Instance == null) return;
+
             if (trackName.Contains("90"))
-                SetBPM(90f);
+                BeatTracker.Instance.SetBPM(90f);
             else if (trackName.Contains("120"))
-                SetBPM(120f);
+                BeatTracker.Instance.SetBPM(120f);
             else if (trackName.Contains("150"))
-                SetBPM(150f);
+                BeatTracker.Instance.SetBPM(150f);
         }
 
         private void HandleButtonPressed(string member)
         {
-            if (member == "bonus") return;
+            if (member == "bonus" || member == "djembe") return;
+            if (BeatTracker.Instance == null) return;
 
-            // Check if the tap is close to a beat
-            float distanceToBeat = Mathf.Min(
-                timeSinceLastBeat,
-                beatInterval - timeSinceLastBeat
-            );
+            string accuracy = BeatTracker.Instance.EvaluateTapAccuracy();
 
-            if (distanceToBeat <= beatTolerance)
+            if (accuracy == "perfect")
             {
-                // On-beat bonus
                 if (ScoreSystem.Instance != null)
                 {
                     ScoreSystem.Instance.AddScore(rhythmBonusPoints, "RYTHME!");
                 }
+                GameEvents.FireBeatAccuracy(member, rhythmBonusPoints);
             }
-        }
-
-        private void UpdateBeatInterval()
-        {
-            beatInterval = 60f / currentBPM;
+            else if (accuracy == "good")
+            {
+                int halfBonus = rhythmBonusPoints / 2;
+                if (ScoreSystem.Instance != null)
+                {
+                    ScoreSystem.Instance.AddScore(halfBonus, "rythme");
+                }
+                GameEvents.FireBeatAccuracy(member, halfBonus);
+            }
         }
 
         public void ResetState()
         {
-            timeSinceLastBeat = 0f;
-            beatCount = 0;
-            SetBPM(90f);
+            if (BeatTracker.Instance != null)
+            {
+                BeatTracker.Instance.ResetState();
+            }
         }
     }
 }

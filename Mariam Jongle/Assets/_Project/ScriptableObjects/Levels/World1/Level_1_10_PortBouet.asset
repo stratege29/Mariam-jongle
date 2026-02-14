@@ -15,16 +15,17 @@ MonoBehaviour:
   levelId: 1-10
   levelName: "Port-Bou\xEBt"
   locationName: "Quartier Port-Bou\xEBt"
-  description: "Attention aux vagues du port !"
+  description: Attention aux vagues du port !
   worldIndex: 1
   levelIndex: 10
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3, type: 2}
+  maxDuration: 75
   levelType: 0
   targetScore: 4000
   targetTime: 0
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 4000
   star2Threshold: 5500
   star3Threshold: 7000
@@ -38,12 +39,13 @@ MonoBehaviour:
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1
+  rhythmPattern: {fileID: 11400000, guid: c12e8a9f9425f4f539438aa420f72113, type: 2}
+  overrideBPM: 100
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
-  stagePrefabName:
-  musicTrackName:
+  stagePrefabName: 
+  musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 55
   caurisPerStar: 15
-  calculatedDifficulty: 0
-  maxDuration: 75
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.36875004

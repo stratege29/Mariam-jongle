@@ -90,6 +90,23 @@ namespace MariamJongle.Core
             return baseRate * currentSpeedMultiplier;
         }
 
+        /// <summary>
+        /// Returns the raw drain rate for a member (before groove modifier).
+        /// Used by UI to show "base" drain speed.
+        /// </summary>
+        public float GetRawMemberDrainRate(string member)
+        {
+            if (gameData == null) return 12f;
+            float baseRate = member switch
+            {
+                "pied"   => gameData.piedDrainRate,
+                "tete"   => gameData.teteDrainRate,
+                "epaule" => gameData.epauleDrainRate,
+                _        => 12f
+            };
+            return baseRate * currentSpeedMultiplier;
+        }
+
         private void UpdateSpeedMultiplier()
         {
             if (gameData == null) return;

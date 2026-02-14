@@ -26,6 +26,9 @@ namespace MariamJongle.Data
         [Tooltip("Assign a LevelObjective ScriptableObject (Score, Survival, or Combo)")]
         public LevelObjective objective;
 
+        [Tooltip("Optional secondary objective (e.g. Groove challenge). Bonus replayability.")]
+        public LevelObjective secondaryObjective;
+
         [Header("Time Limit")]
         [Tooltip("Maximum duration in seconds - level ends when time runs out")]
         [Range(30f, 180f)]
@@ -60,6 +63,14 @@ namespace MariamJongle.Data
         public bool piedEnabled = true;
         public bool teteEnabled = true;
         public bool epauleEnabled = true;
+
+        [Header("Rhythm")]
+        [Tooltip("Rhythm pattern for the djembe. If null, every beat is a tap beat.")]
+        public RhythmPatternData rhythmPattern;
+
+        [Tooltip("Override BPM for this level. 0 = use DifficultyManager default.")]
+        [Range(0f, 200f)]
+        public float overrideBPM;
 
         [Header("Environment")]
         public EnvironmentData environment;

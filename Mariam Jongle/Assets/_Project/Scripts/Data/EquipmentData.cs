@@ -36,12 +36,14 @@ namespace MariamJongle.Data
     {
         Ball,
         Shoes,
-        Outfit
+        Outfit,
+        Djembe
     }
 
     public enum EquipmentRarity
     {
         Common,
+        Uncommon,
         Rare,
         Epic,
         Legendary

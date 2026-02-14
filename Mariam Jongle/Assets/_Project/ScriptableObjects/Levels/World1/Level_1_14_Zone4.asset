@@ -15,16 +15,17 @@ MonoBehaviour:
   levelId: 1-14
   levelName: Zone 4
   locationName: Zone 4
-  description: "Headless Challenge: No Tete? Adapt or fall!"
+  description: 'Headless Challenge: No Tete? Adapt or fall!'
   worldIndex: 1
   levelIndex: 14
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7, type: 2}
+  maxDuration: 70
   levelType: 0
   targetScore: 6000
   targetTime: 0
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 5000
   star2Threshold: 7000
   star3Threshold: 9000
@@ -33,17 +34,18 @@ MonoBehaviour:
   initialSpeedMultiplier: 1.5
   speedIncreaseRate: 0
   starPattern: {fileID: 11400000, guid: 33b2f571989ea47278ac40333fa58029, type: 2}
-  starSpawnInterval: 0.8
-  starSpawnRate: 0.8
+  starSpawnInterval: 1
+  starSpawnRate: 1
   piedEnabled: 1
   teteEnabled: 0
   epauleEnabled: 1
+  rhythmPattern: {fileID: 11400000, guid: 8bcfb977c79f64963815e666828d2370, type: 2}
+  overrideBPM: 110
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
-  stagePrefabName:
-  musicTrackName:
+  stagePrefabName: 
+  musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 70
   caurisPerStar: 18
-  calculatedDifficulty: 0
-  maxDuration: 70
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.66375005

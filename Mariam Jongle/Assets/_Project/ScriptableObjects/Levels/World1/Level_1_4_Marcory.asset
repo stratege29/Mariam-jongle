@@ -20,30 +20,32 @@ MonoBehaviour:
   levelIndex: 4
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: 07066e0bdedf444f7911846b2563ee85, type: 2}
+  maxDuration: 75
   levelType: 0
   targetScore: 1500
   targetTime: 0
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 1200
   star2Threshold: 1800
   star3Threshold: 2400
-  baseSpeedMultiplier: 1.0
+  baseSpeedMultiplier: 1
   speedType: 1
-  initialSpeedMultiplier: 1.0
+  initialSpeedMultiplier: 1
   speedIncreaseRate: 0.00267
   starPattern: {fileID: 11400000, guid: 33b2f571989ea47278ac40333fa58029, type: 2}
-  starSpawnInterval: 2.0
-  starSpawnRate: 3
+  starSpawnInterval: 2
+  starSpawnRate: 2
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1
+  rhythmPattern: {fileID: 11400000, guid: b755c7d2b31a64dc6bc15beaed306884, type: 2}
+  overrideBPM: 0
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
   stagePrefabName: 
   musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 25
   caurisPerStar: 10
-  calculatedDifficulty: 0
-  maxDuration: 75
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.18025

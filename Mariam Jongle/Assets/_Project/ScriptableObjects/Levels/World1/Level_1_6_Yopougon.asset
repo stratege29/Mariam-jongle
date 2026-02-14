@@ -15,11 +15,12 @@ MonoBehaviour:
   levelId: 1-6
   levelName: Yopougon
   locationName: Quartier Yopougon
-  description: "Montre ta technique du pied !"
+  description: Montre ta technique du pied !
   worldIndex: 1
   levelIndex: 6
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9, type: 2}
+  maxDuration: 60
   levelType: 3
   targetScore: 0
   targetTime: 0
@@ -30,20 +31,21 @@ MonoBehaviour:
   star3Threshold: 30
   baseSpeedMultiplier: 1.2
   speedType: 1
-  initialSpeedMultiplier: 1
+  initialSpeedMultiplier: 1.2
   speedIncreaseRate: 0.01
   starPattern: {fileID: 11400000, guid: 3ee559a3158c44402853543c815aef28, type: 2}
   starSpawnInterval: 1.5
-  starSpawnRate: 3
+  starSpawnRate: 1.5
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1
+  rhythmPattern: {fileID: 11400000, guid: b85df1a8cae284bc283851d95a54f52a, type: 2}
+  overrideBPM: 0
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
-  stagePrefabName:
-  musicTrackName:
+  stagePrefabName: 
+  musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 40
   caurisPerStar: 12
-  calculatedDifficulty: 0
-  maxDuration: 60
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.26375002

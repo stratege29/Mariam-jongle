@@ -56,9 +56,27 @@ namespace MariamJongle.Audio
             base.Awake();
             if (Instance != this) return;
 
+            EnsureMusicSource();
             InitializeSFXPool();
             InitializeSFXDictionary();
             LoadVolumeSettings();
+        }
+
+        /// <summary>
+        /// Auto-find or create musicSource if not assigned in Inspector.
+        /// </summary>
+        private void EnsureMusicSource()
+        {
+            if (musicSource != null) return;
+
+            musicSource = GetComponent<AudioSource>();
+            if (musicSource == null)
+            {
+                musicSource = gameObject.AddComponent<AudioSource>();
+            }
+            musicSource.playOnAwake = false;
+            musicSource.loop = true;
+            musicSource.volume = musicVolume;
         }
 
         private void OnEnable()
@@ -175,6 +193,16 @@ namespace MariamJongle.Audio
         {
             if (threshold == 5) PlaySFX("Combo_5");
             else if (threshold >= 10) PlaySFX("Combo_10");
+        }
+
+        /// <summary>
+        /// Rebuilds musicSource + SFX dictionary after clips are assigned at runtime (e.g. by RuntimeAudioLoader).
+        /// Call this after setting clip fields via reflection.
+        /// </summary>
+        public void ReinitializeAudio()
+        {
+            EnsureMusicSource();
+            InitializeSFXDictionary();
         }
 
         // --- Music ---

@@ -14,6 +14,8 @@ namespace MariamJongle.Gameplay
         [SerializeField] private int goodPoints = 30;
         [SerializeField] private int perfectPoints = 50;
         [SerializeField] private int clutchPoints = 100;
+        [SerializeField] private int clutchGroovePoints = 200;
+        [SerializeField] private float clutchGrooveGain = 12f;
         [SerializeField] private int starBaseBonus = 100;
 
         [Header("Thresholds (bar %)")]
@@ -55,8 +57,28 @@ namespace MariamJongle.Gameplay
 
             if (barValue <= clutchThreshold)
             {
-                points = clutchPoints;
-                timing = "CLUTCH!";
+                // Check if on-beat for Clutch Groove (ultimate technique)
+                bool isOnBeat = false;
+                if (BeatTracker.Instance != null)
+                {
+                    isOnBeat = BeatTracker.Instance.EvaluateTapAccuracy() == "perfect";
+                }
+
+                if (isOnBeat)
+                {
+                    points = clutchGroovePoints;
+                    timing = "CLUTCH GROOVE!";
+
+                    if (GrooveSystem.Instance != null)
+                        GrooveSystem.Instance.AddDirectGroove(clutchGrooveGain);
+
+                    GameEvents.FireBeatAccuracy(member, clutchGroovePoints);
+                }
+                else
+                {
+                    points = clutchPoints;
+                    timing = "CLUTCH!";
+                }
             }
             else if (barValue <= perfectThreshold)
             {
@@ -85,6 +107,27 @@ namespace MariamJongle.Gameplay
                 points *= 2;
             }
 
+            // Groove score multiplier
+            if (GrooveSystem.Instance != null)
+            {
+                float grooveMult = GrooveSystem.Instance.GetScoreMultiplier();
+                points = Mathf.RoundToInt(points * grooveMult);
+            }
+
+            // Beat accuracy bonus (tap on-beat = extra points)
+            if (BeatTracker.Instance != null)
+            {
+                string accuracy = BeatTracker.Instance.EvaluateTapAccuracy();
+                if (accuracy == "perfect")
+                {
+                    points += Mathf.RoundToInt(points * 0.5f); // +50%
+                }
+                else if (accuracy == "good")
+                {
+                    points += Mathf.RoundToInt(points * 0.2f); // +20%
+                }
+            }
+
             AddScore(points, timing);
         }
 
@@ -92,6 +135,11 @@ namespace MariamJongle.Gameplay
         {
             int combo = ComboSystem.Instance != null ? ComboSystem.Instance.CurrentCombo : 1;
             int bonus = starBaseBonus * Mathf.Max(combo, 1);
+
+            // Groove multiplier on star bonus
+            if (GrooveSystem.Instance != null)
+                bonus = Mathf.RoundToInt(bonus * GrooveSystem.Instance.GetScoreMultiplier());
+
             AddScore(bonus, $"x{combo}!");
         }
 

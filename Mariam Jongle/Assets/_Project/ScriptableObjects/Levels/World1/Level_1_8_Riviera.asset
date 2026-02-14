@@ -15,16 +15,17 @@ MonoBehaviour:
   levelId: 1-8
   levelName: Riviera
   locationName: Quartier Riviera
-  description: "One-armed bandit! Survive without Epaule!"
+  description: One-armed bandit! Survive without Epaule!
   worldIndex: 1
   levelIndex: 8
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1, type: 2}
+  maxDuration: 80
   levelType: 0
   targetScore: 2000
   targetTime: 0
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 1500
   star2Threshold: 2500
   star3Threshold: 3500
@@ -38,12 +39,13 @@ MonoBehaviour:
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 0
+  rhythmPattern: {fileID: 11400000, guid: 3e61eaee67b534cca953fc77db79cce0, type: 2}
+  overrideBPM: 95
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
-  stagePrefabName:
-  musicTrackName:
+  stagePrefabName: 
+  musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 40
   caurisPerStar: 12
-  calculatedDifficulty: 0
-  maxDuration: 80
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.41125

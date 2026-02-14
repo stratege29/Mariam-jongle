@@ -8,7 +8,7 @@ namespace MariamJongle.UI
 {
     /// <summary>
     /// Visual feedback for game buttons (Pied, Tete, Epaule, Bonus).
-    /// Handles press animation, color, and star indicator overlay.
+    /// Handles press animation, color, fatigue feedback, and star indicator overlay.
     /// </summary>
     [RequireComponent(typeof(Button))]
     public class GameButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
@@ -26,6 +26,10 @@ namespace MariamJongle.UI
         [SerializeField] private Color normalColor = Color.white;
         [SerializeField] private Color pressedColor = Color.gray;
 
+        [Header("Fatigue Colors")]
+        [SerializeField] private Color fatigueWarningColor = new Color(1f, 0.65f, 0f, 1f);
+        [SerializeField] private Color fatigueBlockedColor = new Color(1f, 0.15f, 0.1f, 1f);
+
         [Header("Press Animation")]
         [SerializeField] private float pressScale = 0.88f;
         [SerializeField] private float pressDuration = 0.06f;
@@ -34,12 +38,19 @@ namespace MariamJongle.UI
         [SerializeField] private float pressShadowAlpha = 0.3f;
         [SerializeField] private float normalShadowAlpha = 0.6f;
 
+        [Header("Blocked Shake")]
+        [SerializeField] private float shakeIntensity = 8f;
+        [SerializeField] private float shakeDuration = 0.15f;
+
         [Header("Star Overlay")]
         [SerializeField] private GameObject starOverlay;
 
         private Vector3 normalScale;
         private bool isPressed;
         private Coroutine pressCoroutine;
+        private Coroutine shakeCoroutine;
+        private Coroutine fatigueFlashCoroutine;
+        private float currentFatigueLevel;
 
         private void Awake()
         {
@@ -54,6 +65,9 @@ namespace MariamJongle.UI
             GameEvents.OnStarSpawned += HandleStarSpawned;
             GameEvents.OnStarCollected += HandleStarRemoved;
             GameEvents.OnStarMissed += HandleStarRemoved;
+            GameEvents.OnButtonBlocked += HandleButtonBlocked;
+            GameEvents.OnFatigueChanged += HandleFatigueChanged;
+            GameEvents.OnMemberRecovered += HandleMemberRecovered;
         }
 
         private void OnDisable()
@@ -61,6 +75,9 @@ namespace MariamJongle.UI
             GameEvents.OnStarSpawned -= HandleStarSpawned;
             GameEvents.OnStarCollected -= HandleStarRemoved;
             GameEvents.OnStarMissed -= HandleStarRemoved;
+            GameEvents.OnButtonBlocked -= HandleButtonBlocked;
+            GameEvents.OnFatigueChanged -= HandleFatigueChanged;
+            GameEvents.OnMemberRecovered -= HandleMemberRecovered;
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -148,6 +165,101 @@ namespace MariamJongle.UI
         {
             if (member != memberName) return;
             if (starOverlay != null) starOverlay.SetActive(false);
+        }
+
+        // --- Fatigue Feedback ---
+
+        private void HandleButtonBlocked(string member, FatigueBlockReason reason)
+        {
+            if (member != memberName) return;
+
+            // Shake the button to communicate "blocked"
+            if (shakeCoroutine != null) StopCoroutine(shakeCoroutine);
+            shakeCoroutine = StartCoroutine(ShakeCoroutine());
+
+            // Brief red flash
+            if (fatigueFlashCoroutine != null) StopCoroutine(fatigueFlashCoroutine);
+            fatigueFlashCoroutine = StartCoroutine(FlashColor(fatigueBlockedColor, 0.15f));
+        }
+
+        private void HandleFatigueChanged(string member, float level)
+        {
+            if (member != memberName) return;
+            currentFatigueLevel = level;
+
+            // Tint button when approaching fatigue (warning at 60%+)
+            if (buttonImage != null && !isPressed && level < 1f)
+            {
+                if (level >= 0.6f)
+                {
+                    float t = (level - 0.6f) / 0.4f; // 0 at 60%, 1 at 100%
+                    buttonImage.color = Color.Lerp(normalColor, fatigueWarningColor, t * 0.4f);
+                }
+                else
+                {
+                    buttonImage.color = normalColor;
+                }
+            }
+        }
+
+        private void HandleMemberRecovered(string member)
+        {
+            if (member != memberName) return;
+            currentFatigueLevel = 0f;
+
+            // Green flash on recovery
+            if (fatigueFlashCoroutine != null) StopCoroutine(fatigueFlashCoroutine);
+            fatigueFlashCoroutine = StartCoroutine(FlashColor(Color.green, 0.25f));
+        }
+
+        private IEnumerator ShakeCoroutine()
+        {
+            if (buttonRect == null) yield break;
+
+            Vector3 originalPos = buttonRect.anchoredPosition3D;
+            float elapsed = 0f;
+
+            while (elapsed < shakeDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = 1f - (elapsed / shakeDuration);
+                float offsetX = Random.Range(-1f, 1f) * shakeIntensity * t;
+                buttonRect.anchoredPosition3D = originalPos + new Vector3(offsetX, 0f, 0f);
+                yield return null;
+            }
+
+            buttonRect.anchoredPosition3D = originalPos;
+            shakeCoroutine = null;
+        }
+
+        private IEnumerator FlashColor(Color flashColor, float duration)
+        {
+            if (buttonImage == null) yield break;
+
+            Color startColor = buttonImage.color;
+            float elapsed = 0f;
+
+            // Flash in
+            while (elapsed < duration * 0.3f)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = elapsed / (duration * 0.3f);
+                buttonImage.color = Color.Lerp(startColor, flashColor, t);
+                yield return null;
+            }
+
+            // Flash out
+            elapsed = 0f;
+            while (elapsed < duration * 0.7f)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = elapsed / (duration * 0.7f);
+                buttonImage.color = Color.Lerp(flashColor, normalColor, t);
+                yield return null;
+            }
+
+            buttonImage.color = normalColor;
+            fatigueFlashCoroutine = null;
         }
     }
 }

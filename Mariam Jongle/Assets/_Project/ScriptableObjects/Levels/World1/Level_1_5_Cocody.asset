@@ -15,35 +15,37 @@ MonoBehaviour:
   levelId: 1-5
   levelName: "Att\xE9coub\xE9"
   locationName: "Att\xE9coub\xE9 Hills"
-  description: "Syncopation: Two stars at once! Build to x20 for Fever!"
+  description: 'Syncopation: Two stars at once! Build to x20 for Fever!'
   worldIndex: 1
   levelIndex: 5
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2, type: 2}
+  maxDuration: 90
   levelType: 1
   targetScore: 0
   targetTime: 90
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 60
   star2Threshold: 75
   star3Threshold: 90
-  baseSpeedMultiplier: 1.0
+  baseSpeedMultiplier: 1
   speedType: 1
-  initialSpeedMultiplier: 1.0
+  initialSpeedMultiplier: 1
   speedIncreaseRate: 0.00333
   starPattern: {fileID: 11400000, guid: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7, type: 2}
-  starSpawnInterval: 4.0
-  starSpawnRate: 4.0
+  starSpawnInterval: 4
+  starSpawnRate: 4
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1
+  rhythmPattern: {fileID: 11400000, guid: b85df1a8cae284bc283851d95a54f52a, type: 2}
+  overrideBPM: 0
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
   stagePrefabName: 
   musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 30
   caurisPerStar: 10
-  calculatedDifficulty: 0
-  maxDuration: 90
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.275

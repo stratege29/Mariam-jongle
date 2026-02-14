@@ -120,6 +120,13 @@ namespace MariamJongle.Gameplay
                 );
             }
 
+            // Trail brightness scales with groove
+            if (trail != null && GrooveSystem.Instance != null)
+            {
+                float grooveFactor = GrooveSystem.Instance.GrooveLevel / 100f;
+                trail.widthMultiplier = Mathf.Lerp(0.5f, 1.5f, grooveFactor);
+            }
+
             // Broadcast normalized height (0 = ground, 1 = peak)
             float normalizedHeight = Mathf.InverseLerp(groundY, peakY, transform.position.y);
             normalizedHeight = Mathf.Clamp01(normalizedHeight);
@@ -265,27 +272,35 @@ namespace MariamJongle.Gameplay
 
         private Vector3 GetBounceDirection(string member)
         {
+            // Groove reduces horizontal variance — ball is more stable at high groove
+            float grooveStability = 1f;
+            if (GrooveSystem.Instance != null)
+            {
+                // tier 0 = 1.0 (normal), tier 4 = 0.3 (very stable)
+                grooveStability = Mathf.Lerp(1f, 0.3f, GrooveSystem.Instance.GrooveTier / 4f);
+            }
+
             return member switch
             {
                 // Foot: nearly vertical, tiny horizontal variance
                 "pied" => new Vector3(
-                    Random.Range(-0.05f, 0.05f),
+                    Random.Range(-0.05f, 0.05f) * grooveStability,
                     1f,
-                    Random.Range(-0.03f, 0.03f)
+                    Random.Range(-0.03f, 0.03f) * grooveStability
                 ).normalized,
 
                 // Head: very vertical
                 "tete" => new Vector3(
-                    Random.Range(-0.03f, 0.03f),
+                    Random.Range(-0.03f, 0.03f) * grooveStability,
                     1f,
-                    Random.Range(-0.02f, 0.02f)
+                    Random.Range(-0.02f, 0.02f) * grooveStability
                 ).normalized,
 
                 // Shoulder: slightly wider but still mostly vertical
                 "epaule" => new Vector3(
-                    Random.Range(-0.08f, 0.08f),
+                    Random.Range(-0.08f, 0.08f) * grooveStability,
                     1f,
-                    Random.Range(-0.05f, 0.05f)
+                    Random.Range(-0.05f, 0.05f) * grooveStability
                 ).normalized,
 
                 _ => Vector3.up
@@ -462,7 +477,15 @@ namespace MariamJongle.Gameplay
             if (bounceParticles == null) return;
 
             bounceParticles.transform.position = position;
-            bounceParticles.Emit(8);
+
+            // More particles at higher groove tiers
+            int baseCount = 8;
+            if (GrooveSystem.Instance != null)
+            {
+                baseCount += GrooveSystem.Instance.GrooveTier * 4; // +4 per tier
+            }
+
+            bounceParticles.Emit(baseCount);
         }
     }
 }

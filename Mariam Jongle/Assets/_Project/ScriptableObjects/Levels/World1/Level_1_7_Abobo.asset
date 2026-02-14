@@ -15,16 +15,17 @@ MonoBehaviour:
   levelId: 1-7
   levelName: Abobo
   locationName: Quartier Abobo
-  description: "Abobo la joie !"
+  description: Abobo la joie !
   worldIndex: 1
   levelIndex: 7
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0, type: 2}
+  maxDuration: 70
   levelType: 0
   targetScore: 2500
   targetTime: 0
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 2000
   star2Threshold: 3000
   star3Threshold: 4000
@@ -33,17 +34,18 @@ MonoBehaviour:
   initialSpeedMultiplier: 1.3
   speedIncreaseRate: 0
   starPattern: {fileID: 11400000, guid: 3ee559a3158c44402853543c815aef28, type: 2}
-  starSpawnInterval: 1.0
-  starSpawnRate: 3
+  starSpawnInterval: 1
+  starSpawnRate: 1
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1
+  rhythmPattern: {fileID: 11400000, guid: 3e61eaee67b534cca953fc77db79cce0, type: 2}
+  overrideBPM: 95
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
-  stagePrefabName:
-  musicTrackName:
+  stagePrefabName: 
+  musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 45
   caurisPerStar: 13
-  calculatedDifficulty: 0
-  maxDuration: 70
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.32250002

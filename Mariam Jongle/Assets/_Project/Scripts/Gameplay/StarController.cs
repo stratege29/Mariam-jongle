@@ -23,6 +23,7 @@ namespace MariamJongle.Gameplay
 
         private Coroutine spawnCoroutine;
         private List<Coroutine> removalCoroutines = new List<Coroutine>();
+        private bool isFlowStateActive;
 
         public void SetSpawnInterval(float interval)
         {
@@ -35,6 +36,8 @@ namespace MariamJongle.Gameplay
             GameEvents.OnGameOver += StopSpawning;
             GameEvents.OnGamePause += PauseSpawning;
             GameEvents.OnGameResume += ResumeSpawning;
+            GameEvents.OnFlowStateActivated += HandleFlowState;
+            GameEvents.OnFlowStateEnded += HandleFlowStateEnd;
         }
 
         private void OnDisable()
@@ -43,11 +46,14 @@ namespace MariamJongle.Gameplay
             GameEvents.OnGameOver -= StopSpawning;
             GameEvents.OnGamePause -= PauseSpawning;
             GameEvents.OnGameResume -= ResumeSpawning;
+            GameEvents.OnFlowStateActivated -= HandleFlowState;
+            GameEvents.OnFlowStateEnded -= HandleFlowStateEnd;
         }
 
         public void ResetState()
         {
             StopSpawning();
+            isFlowStateActive = false;
 
             // Remove all active stars
             if (bars != null)
@@ -96,6 +102,9 @@ namespace MariamJongle.Gameplay
 
             while (true)
             {
+                // Wait for the next beat before spawning
+                yield return WaitForNextBeat();
+
                 SpawnStar();
 
                 // Calculate next spawn time based on difficulty
@@ -106,12 +115,34 @@ namespace MariamJongle.Gameplay
                 float interval = baseSpawnInterval / speedMult;
                 interval = Mathf.Max(interval, minSpawnInterval);
 
+                // Groove accelerates star spawns
+                if (GrooveSystem.Instance != null)
+                {
+                    float grooveMult = GrooveSystem.Instance.GetStarSpawnMultiplier();
+                    interval /= grooveMult;
+                }
+
                 // Add randomness
                 interval += Random.Range(-0.5f, 1f);
                 interval = Mathf.Max(interval, 0.5f);
 
                 yield return new WaitForSeconds(interval);
             }
+        }
+
+        /// <summary>
+        /// Waits for the next OnBeat event. Guarantees star spawn is aligned to the beat.
+        /// </summary>
+        private IEnumerator WaitForNextBeat()
+        {
+            bool beatReceived = false;
+            void OnBeat() { beatReceived = true; }
+            GameEvents.OnBeat += OnBeat;
+
+            while (!beatReceived)
+                yield return null;
+
+            GameEvents.OnBeat -= OnBeat;
         }
 
         private void SpawnStar()
@@ -137,9 +168,17 @@ namespace MariamJongle.Gameplay
             // Show star
             selectedBar.ShowStar();
 
-            // Schedule star removal if not collected
-            var removalCoroutine = StartCoroutine(RemoveStarAfterDelay(selectedBar));
-            removalCoroutines.Add(removalCoroutine);
+            if (isFlowStateActive)
+            {
+                // Auto-collect after a mini delay so the player sees the star
+                StartCoroutine(AutoCollectAfterDelay(selectedBar, 0.3f));
+            }
+            else
+            {
+                // Schedule star removal if not collected
+                var removalCoroutine = StartCoroutine(RemoveStarAfterDelay(selectedBar));
+                removalCoroutines.Add(removalCoroutine);
+            }
         }
 
         private IEnumerator RemoveStarAfterDelay(BarController bar)
@@ -153,10 +192,49 @@ namespace MariamJongle.Gameplay
 
             yield return new WaitForSeconds(duration);
 
+            // Wait for next beat to remove (quantized disappearance)
+            yield return WaitForNextBeat();
+
             if (bar.HasStar)
             {
                 bar.RemoveStar();
                 GameEvents.FireStarMissed(bar.MemberName);
+            }
+        }
+
+        // --- Flow State ---
+
+        private void HandleFlowState()
+        {
+            isFlowStateActive = true;
+            AutoCollectAllStars();
+        }
+
+        private void HandleFlowStateEnd()
+        {
+            isFlowStateActive = false;
+        }
+
+        private void AutoCollectAllStars()
+        {
+            if (bars == null) return;
+            foreach (var bar in bars)
+            {
+                if (bar.HasStar)
+                {
+                    bar.RemoveStar();
+                    GameEvents.FireStarCollected(bar.MemberName);
+                }
+            }
+        }
+
+        private IEnumerator AutoCollectAfterDelay(BarController bar, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (bar.HasStar)
+            {
+                bar.RemoveStar();
+                GameEvents.FireStarCollected(bar.MemberName);
             }
         }
     }

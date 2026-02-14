@@ -29,9 +29,16 @@ namespace MariamJongle.Core
         private int teteTaps;
         private int epauleTaps;
 
+        // Objective tracking
+        private int lastStarReached;
+        private bool objectiveCompleted;
+        private float lastProgressFireTime;
+        private const float ProgressFireInterval = 0.1f; // 10 updates/s max
+
         // Public accessors
         public LevelData CurrentLevel => currentLevel;
         public bool LevelActive => levelActive;
+        public GameplayState CurrentGameplayState => BuildGameplayState();
 
         private void OnEnable()
         {
@@ -264,6 +271,9 @@ namespace MariamJongle.Core
             piedTaps = 0;
             teteTaps = 0;
             epauleTaps = 0;
+            lastStarReached = 0;
+            objectiveCompleted = false;
+            lastProgressFireTime = 0f;
         }
 
         // --- Event Handlers ---
@@ -317,8 +327,35 @@ namespace MariamJongle.Core
 
         private void UpdateObjectiveProgress()
         {
+            // Throttle to 10 updates/s max
+            if (Time.time - lastProgressFireTime < ProgressFireInterval) return;
+            lastProgressFireTime = Time.time;
+
             float progress = GetObjectiveProgress();
             GameEvents.FireLevelObjectiveProgress(progress);
+
+            // Check star thresholds
+            int starsEarned = CalculateStarsForProgress(progress);
+            if (starsEarned > lastStarReached)
+            {
+                lastStarReached = starsEarned;
+                GameEvents.FireStarThresholdReached(starsEarned);
+            }
+
+            // Check objective completion
+            if (progress >= 1f && !objectiveCompleted)
+            {
+                objectiveCompleted = true;
+                GameEvents.FireObjectiveCompleted();
+            }
+        }
+
+        private int CalculateStarsForProgress(float progress)
+        {
+            if (progress >= 1f) return 3;
+            if (progress >= 0.7f) return 2;
+            if (progress >= 0.4f) return 1;
+            return 0;
         }
 
         private GameplayState BuildGameplayState()

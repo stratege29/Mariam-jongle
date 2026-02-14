@@ -1,13 +1,15 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using DG.Tweening;
 using MariamJongle.Core;
 using MariamJongle.Audio;
 
 namespace MariamJongle.UI
 {
     /// <summary>
-    /// Pause panel: resume/restart/menu buttons, music/SFX volume sliders, current score display.
+    /// Pause panel with animated modal transition (fade overlay + scale panel).
+    /// Resume/restart/menu buttons, music/SFX volume sliders, current score display.
     /// </summary>
     public class PauseUI : MonoBehaviour
     {
@@ -22,6 +24,12 @@ namespace MariamJongle.UI
 
         [Header("Score Display")]
         [SerializeField] private TextMeshProUGUI currentScoreText;
+
+        [Header("Animation")]
+        [SerializeField] private CanvasGroup overlayGroup;
+        [SerializeField] private RectTransform panelRect;
+
+        private Sequence modalSequence;
 
         private void OnEnable()
         {
@@ -47,11 +55,26 @@ namespace MariamJongle.UI
             {
                 gameObject.SetActive(true);
                 UpdateScoreDisplay();
+                ShowModal();
             }
             else if (state == GameState.Playing)
             {
-                gameObject.SetActive(false);
+                HideModal();
             }
+        }
+
+        private void ShowModal()
+        {
+            modalSequence?.Kill();
+            modalSequence = UITransition.ShowModal(overlayGroup, panelRect, 0.2f, 0.25f);
+        }
+
+        private void HideModal()
+        {
+            modalSequence?.Kill();
+            modalSequence = UITransition.HideModal(overlayGroup, panelRect, 0.15f, 0.15f);
+            // Deactivate after animation completes
+            modalSequence.OnComplete(() => gameObject.SetActive(false));
         }
 
         private void HandleScoreChanged(int score)
@@ -99,6 +122,7 @@ namespace MariamJongle.UI
 
         private void OnRestartClicked()
         {
+            modalSequence?.Kill();
             gameObject.SetActive(false);
             if (GameManager.Instance != null)
                 GameManager.Instance.RestartGame();
@@ -106,6 +130,7 @@ namespace MariamJongle.UI
 
         private void OnMenuClicked()
         {
+            modalSequence?.Kill();
             gameObject.SetActive(false);
             if (GameManager.Instance != null)
                 GameManager.Instance.GoToMainMenu();
@@ -125,6 +150,7 @@ namespace MariamJongle.UI
 
         private void OnDestroy()
         {
+            modalSequence?.Kill();
             if (resumeButton != null)
                 resumeButton.onClick.RemoveListener(OnResumeClicked);
             if (restartButton != null)

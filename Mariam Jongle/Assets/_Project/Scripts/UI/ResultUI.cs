@@ -1,14 +1,16 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using DG.Tweening;
 using MariamJongle.Core;
 using MariamJongle.Data;
 
 namespace MariamJongle.UI
 {
     /// <summary>
-    /// Level complete result screen: star animation, score display, cauris earned, navigation buttons.
-    /// Programmatically configures button text, star sizing, overlay, and fade-in animation.
+    /// Level complete result screen with cinematic DOTween sequence:
+    /// overlay fade → title slide → score roll → star reveals → confetti → buttons.
+    /// Tap to skip (x3 speed) after 1.5s.
     /// </summary>
     public class ResultUI : MonoBehaviour
     {
@@ -28,6 +30,7 @@ namespace MariamJongle.UI
         [SerializeField] private TextMeshProUGUI levelNameText;
 
         [Header("Score")]
+        [SerializeField] private TextMeshProUGUI scoreLabel;
         [SerializeField] private TextMeshProUGUI scoreText;
         [SerializeField] private TextMeshProUGUI caurisEarnedText;
         [SerializeField] private GameObject newRecordIndicator;
@@ -36,6 +39,7 @@ namespace MariamJongle.UI
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button replayButton;
         [SerializeField] private Button worldMapButton;
+        [SerializeField] private RectTransform buttonsPanel;
 
         [Header("Button Labels (optional, auto-detected from children)")]
         [SerializeField] private TextMeshProUGUI nextLevelButtonText;
@@ -47,14 +51,30 @@ namespace MariamJongle.UI
         [SerializeField] private CanvasGroup panelCanvasGroup;
         [SerializeField] private Color overlayColor = new Color(0f, 0f, 0f, 0.7f);
 
-        [Header("Animation Settings")]
-        [SerializeField] private float starAnimDelay = 0.5f;
-        [SerializeField] private float starAnimDuration = 0.3f;
-        [SerializeField] private float showDelay = 0.5f;
-        [SerializeField] private float fadeInDuration = 0.5f;
+        [Header("Celebration")]
+        [SerializeField] private ConfettiSystem confetti;
+
+        [Header("Animation Timing")]
+        [SerializeField] private float overlayFadeDuration = 0.3f;
+        [SerializeField] private float titleSlideDuration = 0.4f;
+        [SerializeField] private float scoreRollDuration = 0.8f;
+        [SerializeField] private float starDelay = 0.3f;
+        [SerializeField] private float starAnimDuration = 0.25f;
+        [SerializeField] private float buttonsSlideDuration = 0.3f;
+        [SerializeField] private float skipDelay = 1.5f;
         [SerializeField] private float buttonMinWidth = 280f;
 
+        [Header("Font Config")]
+        [SerializeField] private UIFontConfig fontConfig;
+
         private Image[] stars;
+        private Sequence resultSequence;
+        private bool canSkip;
+
+        // Cache title target position for slide animation
+        private float titleTargetY;
+        private float buttonsTargetY;
+        private bool targetsCached;
 
         private void Awake()
         {
@@ -74,26 +94,216 @@ namespace MariamJongle.UI
         private void Start()
         {
             SetupButtons();
-            ResetStars();
+            CacheTargetPositions();
+            ConfigureStarSizes();
+
+            if (fontConfig != null)
+            {
+                fontConfig.ApplyScoreStyle(scoreText);
+                fontConfig.ApplyLabelStyle(levelNameText);
+                fontConfig.ApplyLabelStyle(caurisEarnedText);
+            }
+        }
+
+        private void CacheTargetPositions()
+        {
+            if (targetsCached) return;
+            if (levelNameText != null)
+                titleTargetY = ((RectTransform)levelNameText.transform).anchoredPosition.y;
+            if (buttonsPanel != null)
+                buttonsTargetY = buttonsPanel.anchoredPosition.y;
+            targetsCached = true;
         }
 
         private void HandleLevelCompleted(string levelId, int starsEarned)
         {
             gameObject.SetActive(true);
+            CacheTargetPositions();
 
             ConfigureOverlay();
-            ConfigureStarSizes();
             ConfigureButtonLabels();
             UpdateLevelName(levelId);
-            UpdateScoreDisplay(starsEarned);
 
-            if (panelCanvasGroup != null)
+            int finalScore = GetCurrentScore();
+            int bestScore = PlayerPrefs.GetInt("HighScore", 0);
+            bool isNewRecord = finalScore > bestScore && finalScore > 0;
+            int cauris = CalculateCauris(starsEarned);
+
+            PlayResultSequence(starsEarned, finalScore, isNewRecord, cauris);
+        }
+
+        // --- Cinematic Sequence ---
+
+        private void PlayResultSequence(int starsEarned, int finalScore, bool isNewRecord, int cauris)
+        {
+            // Kill any previous sequence
+            resultSequence?.Kill();
+            canSkip = false;
+
+            // Reset visual state
+            ResetVisualState();
+
+            resultSequence = DOTween.Sequence();
+            resultSequence.SetUpdate(true); // works even at timeScale=0
+
+            // 0.0s: Overlay fade in
+            if (overlayBackground != null)
             {
-                panelCanvasGroup.alpha = 0f;
-                StartCoroutine(FadeInPanel());
+                overlayBackground.color = new Color(overlayColor.r, overlayColor.g, overlayColor.b, 0f);
+                resultSequence.Append(overlayBackground.DOFade(overlayColor.a, overlayFadeDuration));
             }
 
-            StartCoroutine(AnimateStars(starsEarned));
+            // 0.3s: Title slide from top
+            if (levelNameText != null)
+            {
+                RectTransform titleRT = (RectTransform)levelNameText.transform;
+                titleRT.anchoredPosition = new Vector2(titleRT.anchoredPosition.x, titleTargetY + 300f);
+                levelNameText.alpha = 1f;
+                resultSequence.Append(titleRT.DOAnchorPosY(titleTargetY, titleSlideDuration)
+                    .SetEase(Ease.OutBack));
+            }
+
+            // 0.5s: Score label fade in
+            if (scoreLabel != null)
+            {
+                scoreLabel.alpha = 0f;
+                resultSequence.Append(scoreLabel.DOFade(1f, 0.15f));
+            }
+
+            // 0.6s: Score number rolling counter
+            if (scoreText != null)
+            {
+                int displayScore = 0;
+                scoreText.text = "0";
+                scoreText.alpha = 1f;
+                resultSequence.Append(DOTween.To(
+                    () => displayScore,
+                    x =>
+                    {
+                        displayScore = x;
+                        scoreText.text = displayScore.ToString("N0");
+                    },
+                    finalScore,
+                    scoreRollDuration
+                ).SetEase(Ease.OutQuad));
+
+                // Pulse during roll
+                resultSequence.Join(scoreText.transform.DOScale(1.05f, scoreRollDuration * 0.5f)
+                    .SetLoops(2, LoopType.Yoyo).SetEase(Ease.InOutSine));
+            }
+
+            // 1.4s: Pause
+            resultSequence.AppendInterval(0.2f);
+
+            // 1.6-2.2s: Stars reveal
+            for (int i = 0; i < 3; i++)
+            {
+                int starIndex = i;
+                bool earned = starIndex < starsEarned;
+
+                resultSequence.AppendInterval(starDelay);
+
+                if (earned)
+                {
+                    // Earned star: punch gold
+                    resultSequence.Append(stars[starIndex].transform
+                        .DOScale(1.3f, starAnimDuration * 0.4f).SetEase(Ease.OutBack));
+                    resultSequence.Join(stars[starIndex]
+                        .DOColor(starFullColor, starAnimDuration * 0.3f));
+                    resultSequence.Append(stars[starIndex].transform
+                        .DOScale(1f, starAnimDuration * 0.6f).SetEase(Ease.OutBounce));
+                }
+                else
+                {
+                    // Unearned star: subtle grey appearance
+                    resultSequence.Append(stars[starIndex].transform
+                        .DOScale(0.8f, starAnimDuration * 0.6f).SetEase(Ease.OutQuad));
+                }
+            }
+
+            // 3 stars special celebration
+            if (starsEarned >= 3)
+            {
+                resultSequence.AppendCallback(() =>
+                {
+                    confetti?.BigBurst();
+                    GameEvents.FireScreenFlash(new Color(1f, 0.84f, 0f), 0.25f, 0.2f);
+                });
+            }
+
+            // New record
+            if (isNewRecord && newRecordIndicator != null)
+            {
+                newRecordIndicator.SetActive(true);
+                newRecordIndicator.transform.localScale = Vector3.zero;
+                resultSequence.Append(newRecordIndicator.transform.DOScale(1f, 0.3f)
+                    .SetEase(Ease.OutElastic));
+            }
+
+            // Reward cauris
+            if (caurisEarnedText != null)
+            {
+                caurisEarnedText.text = $"+{cauris} Cauris";
+                caurisEarnedText.alpha = 0f;
+                caurisEarnedText.color = new Color(1f, 0.84f, 0f);
+                resultSequence.Append(caurisEarnedText.DOFade(1f, 0.2f));
+            }
+
+            // Buttons slide from bottom
+            if (buttonsPanel != null)
+            {
+                buttonsPanel.anchoredPosition = new Vector2(
+                    buttonsPanel.anchoredPosition.x, buttonsTargetY - 200f);
+                buttonsPanel.gameObject.SetActive(true);
+                resultSequence.Append(buttonsPanel.DOAnchorPosY(buttonsTargetY, buttonsSlideDuration)
+                    .SetEase(Ease.OutBack));
+            }
+
+            // Enable skip after delay
+            resultSequence.InsertCallback(skipDelay, () => canSkip = true);
+        }
+
+        /// <summary>
+        /// Tap to accelerate the sequence (x3 speed).
+        /// </summary>
+        public void OnTapToSkip()
+        {
+            if (!canSkip || resultSequence == null) return;
+            resultSequence.timeScale = 3f;
+        }
+
+        private void ResetVisualState()
+        {
+            // Stars: hidden grey
+            for (int i = 0; i < stars.Length; i++)
+            {
+                if (stars[i] != null)
+                {
+                    stars[i].color = starEmptyColor;
+                    stars[i].transform.localScale = Vector3.zero;
+                }
+            }
+
+            // Score
+            if (scoreText != null)
+            {
+                scoreText.text = "0";
+                scoreText.transform.localScale = Vector3.one;
+            }
+            if (scoreLabel != null)
+                scoreLabel.alpha = 0f;
+
+            // New record hidden
+            if (newRecordIndicator != null)
+                newRecordIndicator.SetActive(false);
+
+            // Cauris hidden
+            if (caurisEarnedText != null)
+                caurisEarnedText.alpha = 0f;
+
+            // Panel visible
+            if (panelCanvasGroup != null)
+                panelCanvasGroup.alpha = 1f;
         }
 
         // --- Overlay ---
@@ -102,28 +312,9 @@ namespace MariamJongle.UI
         {
             if (overlayBackground != null)
             {
-                overlayBackground.color = overlayColor;
+                overlayBackground.color = new Color(overlayColor.r, overlayColor.g, overlayColor.b, 0f);
                 overlayBackground.raycastTarget = true;
             }
-        }
-
-        // --- Fade-in Animation ---
-
-        private System.Collections.IEnumerator FadeInPanel()
-        {
-            float elapsed = 0f;
-
-            while (elapsed < fadeInDuration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / fadeInDuration);
-                // Ease-out curve for smooth feel
-                float easedT = 1f - (1f - t) * (1f - t);
-                panelCanvasGroup.alpha = easedT;
-                yield return null;
-            }
-
-            panelCanvasGroup.alpha = 1f;
         }
 
         // --- Level Name ---
@@ -133,14 +324,12 @@ namespace MariamJongle.UI
             if (levelNameText == null) return;
 
             string displayName = null;
-
             if (LevelManager.Instance != null && LevelManager.Instance.CurrentLevel != null)
             {
                 LevelData level = LevelManager.Instance.CurrentLevel;
-                if (!string.IsNullOrEmpty(level.levelName))
-                    displayName = $"NIVEAU {level.levelId} - {level.levelName.ToUpper()}";
-                else
-                    displayName = $"NIVEAU {level.levelId}";
+                displayName = !string.IsNullOrEmpty(level.levelName)
+                    ? $"NIVEAU {level.levelId} - {level.levelName.ToUpper()}"
+                    : $"NIVEAU {level.levelId}";
             }
 
             if (string.IsNullOrEmpty(displayName))
@@ -158,8 +347,6 @@ namespace MariamJongle.UI
                 if (stars[i] == null) continue;
 
                 RectTransform rect = stars[i].rectTransform;
-
-                // Enforce minimum star size
                 if (rect.sizeDelta.x < minStarSize || rect.sizeDelta.y < minStarSize)
                 {
                     rect.sizeDelta = new Vector2(
@@ -168,7 +355,7 @@ namespace MariamJongle.UI
                     );
                 }
 
-                // Add shadow for depth (before Outline, since Outline extends Shadow)
+                // Shadow (before Outline, since Outline extends Shadow)
                 bool hasPureShadow = false;
                 foreach (var s in stars[i].GetComponents<Shadow>())
                 {
@@ -185,12 +372,9 @@ namespace MariamJongle.UI
                     shadow.effectDistance = new Vector2(3f, -3f);
                 }
 
-                // Add outline effect if not already present
                 Outline outline = stars[i].GetComponent<Outline>();
                 if (outline == null)
-                {
                     outline = stars[i].gameObject.AddComponent<Outline>();
-                }
                 outline.effectColor = starOutlineColor;
                 outline.effectDistance = new Vector2(starOutlineWidth, -starOutlineWidth);
                 outline.enabled = true;
@@ -210,134 +394,43 @@ namespace MariamJongle.UI
         {
             if (button == null) return;
 
-            // Find or use the label
             TextMeshProUGUI label = explicitLabel;
             if (label == null)
-            {
                 label = button.GetComponentInChildren<TextMeshProUGUI>();
-            }
 
             if (label != null)
             {
                 label.text = text;
                 label.overflowMode = TextOverflowModes.Overflow;
                 label.enableWordWrapping = false;
-
-                // Ensure text fits: auto-size with reasonable bounds
                 label.enableAutoSizing = true;
                 label.fontSizeMin = 14f;
                 label.fontSizeMax = 28f;
             }
 
-            // Set minimum button width via LayoutElement
             LayoutElement layout = button.GetComponent<LayoutElement>();
             if (layout == null)
-            {
                 layout = button.gameObject.AddComponent<LayoutElement>();
-            }
             layout.preferredWidth = buttonMinWidth;
         }
 
-        // --- Star Animation ---
+        // --- Score Helpers ---
 
-        private System.Collections.IEnumerator AnimateStars(int starsEarned)
+        private int GetCurrentScore()
         {
-            ResetStars();
-
-            yield return new WaitForSeconds(showDelay);
-
-            for (int i = 0; i < starsEarned && i < stars.Length; i++)
-            {
-                if (stars[i] != null)
-                {
-                    yield return StartCoroutine(AnimateSingleStar(stars[i]));
-                    yield return new WaitForSeconds(starAnimDelay);
-                }
-            }
-        }
-
-        private System.Collections.IEnumerator AnimateSingleStar(Image star)
-        {
-            star.color = starFullColor;
-            RectTransform rect = star.rectTransform;
-            Vector3 normalScale = Vector3.one;
-
-            // Scale from 0 to punch (1.3) to 1
-            float elapsed = 0f;
-            float punchScale = 1.3f;
-
-            while (elapsed < starAnimDuration)
-            {
-                elapsed += Time.deltaTime;
-                float t = elapsed / starAnimDuration;
-
-                float scale;
-                if (t < 0.6f)
-                {
-                    // Scale up from 0 to punch
-                    scale = Mathf.Lerp(0f, punchScale, t / 0.6f);
-                }
-                else
-                {
-                    // Scale down from punch to 1
-                    scale = Mathf.Lerp(punchScale, 1f, (t - 0.6f) / 0.4f);
-                }
-
-                rect.localScale = normalScale * scale;
-                yield return null;
-            }
-
-            rect.localScale = normalScale;
-        }
-
-        private void ResetStars()
-        {
-            for (int i = 0; i < stars.Length; i++)
-            {
-                if (stars[i] != null)
-                {
-                    stars[i].color = starEmptyColor;
-                    stars[i].rectTransform.localScale = Vector3.one;
-                }
-            }
-        }
-
-        // --- Score Display ---
-
-        private void UpdateScoreDisplay(int starsEarned)
-        {
-            int currentScore = 0;
-            int bestScore = 0;
-
             if (GameManager.Instance != null && GameManager.Instance.Score != null)
-                currentScore = GameManager.Instance.Score.CurrentScore;
+                return GameManager.Instance.Score.CurrentScore;
+            return 0;
+        }
 
-            bestScore = PlayerPrefs.GetInt("HighScore", 0);
-
-            if (scoreText != null)
-                scoreText.text = $"{currentScore:N0}";
-
-            if (caurisEarnedText != null)
+        private int CalculateCauris(int starsEarned)
+        {
+            if (LevelManager.Instance != null && LevelManager.Instance.CurrentLevel != null)
             {
-                int cauris = 0;
-
-                // Use LevelData reward system if available
-                if (LevelManager.Instance != null && LevelManager.Instance.CurrentLevel != null)
-                {
-                    LevelData level = LevelManager.Instance.CurrentLevel;
-                    cauris = level.baseCaurisReward + (level.caurisPerStar * starsEarned);
-                }
-                else
-                {
-                    // Fallback: score-based
-                    cauris = currentScore / 10;
-                }
-
-                caurisEarnedText.text = $"+{cauris} Cauris";
+                LevelData level = LevelManager.Instance.CurrentLevel;
+                return level.baseCaurisReward + (level.caurisPerStar * starsEarned);
             }
-
-            if (newRecordIndicator != null)
-                newRecordIndicator.SetActive(currentScore > bestScore && currentScore > 0);
+            return GetCurrentScore() / 10;
         }
 
         // --- Button Setup ---
@@ -354,9 +447,10 @@ namespace MariamJongle.UI
 
         private void OnNextLevelClicked()
         {
+            resultSequence?.Kill();
+            confetti?.StopAll();
             gameObject.SetActive(false);
 
-            // Set the next level and reload
             if (LevelManager.Instance != null)
             {
                 string nextId = LevelManager.Instance.GetNextLevelId();
@@ -367,13 +461,13 @@ namespace MariamJongle.UI
                     return;
                 }
             }
-
-            // No more levels: go to world map
             SceneLoader.LoadWorldMap();
         }
 
         private void OnReplayClicked()
         {
+            resultSequence?.Kill();
+            confetti?.StopAll();
             gameObject.SetActive(false);
             if (GameManager.Instance != null)
                 GameManager.Instance.RestartGame();
@@ -381,12 +475,15 @@ namespace MariamJongle.UI
 
         private void OnWorldMapClicked()
         {
+            resultSequence?.Kill();
+            confetti?.StopAll();
             gameObject.SetActive(false);
             SceneLoader.LoadWorldMap();
         }
 
         private void OnDestroy()
         {
+            resultSequence?.Kill();
             if (nextLevelButton != null)
                 nextLevelButton.onClick.RemoveListener(OnNextLevelClicked);
             if (replayButton != null)

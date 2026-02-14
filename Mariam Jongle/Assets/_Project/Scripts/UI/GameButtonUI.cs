@@ -1,26 +1,36 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using System.Collections;
+using DG.Tweening;
 using MariamJongle.Core;
 
 namespace MariamJongle.UI
 {
     /// <summary>
     /// Visual feedback for game buttons (Pied, Tete, Epaule, Bonus).
-    /// Handles press animation, color, fatigue feedback, and star indicator overlay.
+    /// Handles press/release with DOTween, fatigue tinting,
+    /// blocked shake, flash overlay for hits, and star indicator.
     /// </summary>
     [RequireComponent(typeof(Button))]
     public class GameButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         [Header("Configuration")]
-        [SerializeField] private string memberName; // "pied", "tete", "epaule", "bonus"
+        [SerializeField] private string memberName;
 
         [Header("Visuals")]
         [SerializeField] private Image buttonImage;
         [SerializeField] private Image iconImage;
         [SerializeField] private RectTransform buttonRect;
         [SerializeField] private Image shadowImage;
+
+        [Header("Flash Overlay")]
+        [SerializeField] private Image flashOverlay;
+
+        [Header("Ring Expand")]
+        [SerializeField] private Image ringExpand;
+
+        [Header("Particles")]
+        [SerializeField] private HitParticleSystem particles;
 
         [Header("Colors")]
         [SerializeField] private Color normalColor = Color.white;
@@ -32,11 +42,10 @@ namespace MariamJongle.UI
 
         [Header("Press Animation")]
         [SerializeField] private float pressScale = 0.88f;
-        [SerializeField] private float pressDuration = 0.06f;
+        [SerializeField] private float pressDuration = 0.05f;
         [SerializeField] private float releaseDuration = 0.15f;
-        [SerializeField] private float bounceOvershoot = 1.08f;
-        [SerializeField] private float pressShadowAlpha = 0.3f;
         [SerializeField] private float normalShadowAlpha = 0.6f;
+        [SerializeField] private float pressShadowAlpha = 0.3f;
 
         [Header("Blocked Shake")]
         [SerializeField] private float shakeIntensity = 8f;
@@ -47,17 +56,12 @@ namespace MariamJongle.UI
 
         private Vector3 normalScale;
         private bool isPressed;
-        private Coroutine pressCoroutine;
-        private Coroutine shakeCoroutine;
-        private Coroutine fatigueFlashCoroutine;
         private float currentFatigueLevel;
 
         private void Awake()
         {
             if (buttonRect != null)
-            {
                 normalScale = buttonRect.localScale;
-            }
         }
 
         private void OnEnable()
@@ -78,82 +82,125 @@ namespace MariamJongle.UI
             GameEvents.OnButtonBlocked -= HandleButtonBlocked;
             GameEvents.OnFatigueChanged -= HandleFatigueChanged;
             GameEvents.OnMemberRecovered -= HandleMemberRecovered;
+
+            KillAllTweens();
         }
+
+        private void KillAllTweens()
+        {
+            if (buttonRect != null) buttonRect.DOKill();
+            if (buttonImage != null) buttonImage.DOKill();
+            if (shadowImage != null) shadowImage.DOKill();
+            if (flashOverlay != null) flashOverlay.DOKill();
+            if (ringExpand != null)
+            {
+                ringExpand.DOKill();
+                ringExpand.transform.DOKill();
+            }
+        }
+
+        // --- Pointer events ---
 
         public void OnPointerDown(PointerEventData eventData)
         {
             isPressed = true;
-            AnimateTo(pressedColor, normalScale * pressScale, pressDuration);
+
+            if (buttonRect != null)
+            {
+                buttonRect.DOKill();
+                buttonRect.DOScale(normalScale * pressScale, pressDuration)
+                    .SetEase(Ease.OutQuad).SetUpdate(true);
+            }
+
+            if (buttonImage != null)
+            {
+                buttonImage.DOKill();
+                buttonImage.DOColor(pressedColor, pressDuration).SetUpdate(true);
+            }
 
             if (shadowImage != null)
             {
-                Color c = shadowImage.color;
-                c.a = pressShadowAlpha;
-                shadowImage.color = c;
+                shadowImage.DOKill();
+                shadowImage.DOFade(pressShadowAlpha, pressDuration).SetUpdate(true);
             }
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
             isPressed = false;
-            AnimateTo(normalColor, normalScale, releaseDuration, bounceOvershoot);
+
+            if (buttonRect != null)
+            {
+                buttonRect.DOKill();
+                buttonRect.DOScale(normalScale, releaseDuration)
+                    .SetEase(Ease.OutBack).SetUpdate(true);
+            }
+
+            if (buttonImage != null)
+            {
+                buttonImage.DOKill();
+                buttonImage.DOColor(normalColor, 0.1f).SetUpdate(true);
+            }
 
             if (shadowImage != null)
             {
-                Color c = shadowImage.color;
-                c.a = normalShadowAlpha;
-                shadowImage.color = c;
+                shadowImage.DOKill();
+                shadowImage.DOFade(normalShadowAlpha, 0.1f).SetUpdate(true);
             }
         }
 
-        private void AnimateTo(Color targetColor, Vector3 targetScale, float duration, float overshoot = 1f)
+        // --- Flash overlay (called externally or from events) ---
+
+        public void FlashHit(Color color, float alpha = 0.4f, float duration = 0.12f)
         {
-            if (pressCoroutine != null) StopCoroutine(pressCoroutine);
-            pressCoroutine = StartCoroutine(AnimatePress(targetColor, targetScale, duration, overshoot));
+            if (flashOverlay == null) return;
+
+            flashOverlay.DOKill();
+            flashOverlay.color = new Color(color.r, color.g, color.b, alpha);
+            flashOverlay.DOFade(0f, duration).SetEase(Ease.OutQuad).SetUpdate(true);
         }
 
-        private IEnumerator AnimatePress(Color targetColor, Vector3 targetScale, float duration, float overshoot)
-        {
-            Color startColor = buttonImage != null ? buttonImage.color : normalColor;
-            Vector3 startScale = buttonRect != null ? buttonRect.localScale : normalScale;
-            Vector3 overshootScale = overshoot > 1f ? targetScale * overshoot : targetScale;
-            float elapsed = 0f;
+        // --- Hit effect (flash + ring + particles) ---
 
-            while (elapsed < duration)
+        /// <summary>
+        /// Full hit visual feedback: flash overlay, expanding ring, and particle burst.
+        /// Call from gameplay events based on hit quality.
+        /// </summary>
+        /// <param name="quality">"perfect", "good", or "miss"</param>
+        public void PlayHitEffect(string quality)
+        {
+            // 1. Flash overlay color by quality
+            Color flashColor = quality switch
             {
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / duration);
+                "perfect" => new Color(1f, 0.84f, 0f, 0.5f),
+                "good" => new Color(1f, 1f, 1f, 0.4f),
+                _ => new Color(1f, 1f, 1f, 0.3f)
+            };
+            FlashHit(flashColor, flashColor.a, quality == "perfect" ? 0.15f : 0.12f);
 
-                // Ease-out cubic
-                float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+            // 2. Ring expand
+            if (ringExpand != null)
+            {
+                ringExpand.DOKill();
+                ringExpand.transform.DOKill();
+                ringExpand.gameObject.SetActive(true);
+                ringExpand.color = new Color(flashColor.r, flashColor.g, flashColor.b, 0.4f);
+                ringExpand.transform.localScale = Vector3.one;
 
-                if (buttonImage != null)
-                    buttonImage.color = Color.Lerp(startColor, targetColor, eased);
-
-                if (buttonRect != null)
-                {
-                    if (overshoot > 1f)
-                    {
-                        // Go past target then settle back
-                        Vector3 scale = eased < 0.6f
-                            ? Vector3.Lerp(startScale, overshootScale, eased / 0.6f)
-                            : Vector3.Lerp(overshootScale, targetScale, (eased - 0.6f) / 0.4f);
-                        buttonRect.localScale = scale;
-                    }
-                    else
-                    {
-                        buttonRect.localScale = Vector3.Lerp(startScale, targetScale, eased);
-                    }
-                }
-
-                yield return null;
+                Sequence ring = DOTween.Sequence();
+                ring.Append(ringExpand.transform.DOScale(1.5f, 0.3f).SetEase(Ease.OutQuad));
+                ring.Join(ringExpand.DOFade(0f, 0.3f));
+                ring.OnComplete(() => ringExpand.gameObject.SetActive(false));
             }
 
-            // Snap to final values
-            if (buttonImage != null) buttonImage.color = targetColor;
-            if (buttonRect != null) buttonRect.localScale = targetScale;
-            pressCoroutine = null;
+            // 3. Particle burst from button position
+            if (particles != null && buttonRect != null)
+            {
+                particles.Burst(buttonRect.anchoredPosition, quality);
+            }
         }
+
+        // --- Star overlay ---
 
         private void HandleStarSpawned(string member)
         {
@@ -167,19 +214,22 @@ namespace MariamJongle.UI
             if (starOverlay != null) starOverlay.SetActive(false);
         }
 
-        // --- Fatigue Feedback ---
+        // --- Fatigue ---
 
         private void HandleButtonBlocked(string member, FatigueBlockReason reason)
         {
             if (member != memberName) return;
 
-            // Shake the button to communicate "blocked"
-            if (shakeCoroutine != null) StopCoroutine(shakeCoroutine);
-            shakeCoroutine = StartCoroutine(ShakeCoroutine());
+            // Shake
+            if (buttonRect != null)
+            {
+                buttonRect.DOKill();
+                buttonRect.DOShakeAnchorPos(shakeDuration, shakeIntensity, 20, 90f)
+                    .SetEase(Ease.OutQuad).SetUpdate(true);
+            }
 
-            // Brief red flash
-            if (fatigueFlashCoroutine != null) StopCoroutine(fatigueFlashCoroutine);
-            fatigueFlashCoroutine = StartCoroutine(FlashColor(fatigueBlockedColor, 0.15f));
+            // Red flash
+            FlashHit(fatigueBlockedColor, 0.6f, 0.1f);
         }
 
         private void HandleFatigueChanged(string member, float level)
@@ -187,12 +237,11 @@ namespace MariamJongle.UI
             if (member != memberName) return;
             currentFatigueLevel = level;
 
-            // Tint button when approaching fatigue (warning at 60%+)
             if (buttonImage != null && !isPressed && level < 1f)
             {
                 if (level >= 0.6f)
                 {
-                    float t = (level - 0.6f) / 0.4f; // 0 at 60%, 1 at 100%
+                    float t = (level - 0.6f) / 0.4f;
                     buttonImage.color = Color.Lerp(normalColor, fatigueWarningColor, t * 0.4f);
                 }
                 else
@@ -207,59 +256,7 @@ namespace MariamJongle.UI
             if (member != memberName) return;
             currentFatigueLevel = 0f;
 
-            // Green flash on recovery
-            if (fatigueFlashCoroutine != null) StopCoroutine(fatigueFlashCoroutine);
-            fatigueFlashCoroutine = StartCoroutine(FlashColor(Color.green, 0.25f));
-        }
-
-        private IEnumerator ShakeCoroutine()
-        {
-            if (buttonRect == null) yield break;
-
-            Vector3 originalPos = buttonRect.anchoredPosition3D;
-            float elapsed = 0f;
-
-            while (elapsed < shakeDuration)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = 1f - (elapsed / shakeDuration);
-                float offsetX = Random.Range(-1f, 1f) * shakeIntensity * t;
-                buttonRect.anchoredPosition3D = originalPos + new Vector3(offsetX, 0f, 0f);
-                yield return null;
-            }
-
-            buttonRect.anchoredPosition3D = originalPos;
-            shakeCoroutine = null;
-        }
-
-        private IEnumerator FlashColor(Color flashColor, float duration)
-        {
-            if (buttonImage == null) yield break;
-
-            Color startColor = buttonImage.color;
-            float elapsed = 0f;
-
-            // Flash in
-            while (elapsed < duration * 0.3f)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = elapsed / (duration * 0.3f);
-                buttonImage.color = Color.Lerp(startColor, flashColor, t);
-                yield return null;
-            }
-
-            // Flash out
-            elapsed = 0f;
-            while (elapsed < duration * 0.7f)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = elapsed / (duration * 0.7f);
-                buttonImage.color = Color.Lerp(flashColor, normalColor, t);
-                yield return null;
-            }
-
-            buttonImage.color = normalColor;
-            fatigueFlashCoroutine = null;
+            FlashHit(Color.green, 0.4f, 0.25f);
         }
     }
 }

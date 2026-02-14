@@ -1,10 +1,12 @@
 using UnityEngine;
+using DG.Tweening;
 using MariamJongle.Core;
 
 namespace MariamJongle.UI
 {
     /// <summary>
     /// Central UI controller. Manages panel visibility based on game state.
+    /// Uses DOTween transitions instead of raw SetActive for smooth panel changes.
     /// </summary>
     public class UIManager : Singleton<UIManager>
     {
@@ -16,6 +18,14 @@ namespace MariamJongle.UI
         [SerializeField] private GameObject resultPanel;
         [SerializeField] private GameObject comboEffectContainer;
         [SerializeField] private GameObject djembePanel;
+
+        [Header("Canvas Groups (for fade transitions)")]
+        [SerializeField] private CanvasGroup headerGroup;
+        [SerializeField] private CanvasGroup controlsGroup;
+        [SerializeField] private CanvasGroup djembeGroup;
+
+        [Header("Objective HUD")]
+        [SerializeField] private CanvasGroup objectiveHUDGroup;
 
         [Header("Safe Area")]
         [SerializeField] private RectTransform safeAreaRect;
@@ -64,31 +74,57 @@ namespace MariamJongle.UI
 
         private void ShowGameplayUI()
         {
-            SetActive(headerPanel, true);
-            SetActive(controlsPanel, true);
-            SetActive(djembePanel, true);
-            SetActive(pausePanel, false);
-            SetActive(gameOverPanel, false);
+            // Fade in gameplay panels
+            FadeInPanel(headerGroup, headerPanel, 0.2f);
+            FadeInPanel(controlsGroup, controlsPanel, 0.2f);
+            FadeInPanel(djembeGroup, djembePanel, 0.2f);
             SetActive(comboEffectContainer, true);
+            SetObjectiveHUDVisible(true);
+
+            // Hide non-gameplay panels
+            FadeOutPanel(null, pausePanel, 0.15f);
+            SetActive(gameOverPanel, false);
         }
 
         private void ShowPauseUI()
         {
+            // PauseUI handles its own show animation via modal transition
             SetActive(pausePanel, true);
+
+            // Dim header and controls
+            if (headerGroup != null)
+            {
+                headerGroup.DOKill();
+                headerGroup.DOFade(0.5f, 0.2f).SetUpdate(true);
+            }
+            if (controlsGroup != null)
+            {
+                controlsGroup.DOKill();
+                controlsGroup.DOFade(0.3f, 0.2f).SetUpdate(true);
+            }
+            if (djembeGroup != null)
+            {
+                djembeGroup.DOKill();
+                djembeGroup.DOFade(0.3f, 0.2f).SetUpdate(true);
+            }
         }
 
         private void ShowGameOverUI()
         {
+            // GameOverUI handles its own cinematic sequence
             SetActive(gameOverPanel, true);
-            SetActive(controlsPanel, false);
-            SetActive(djembePanel, false);
+            FadeOutPanel(controlsGroup, controlsPanel, 0.3f);
+            FadeOutPanel(djembeGroup, djembePanel, 0.3f);
+            SetObjectiveHUDVisible(false);
         }
 
         private void ShowResultUI()
         {
+            // ResultUI handles its own cinematic sequence
             SetActive(resultPanel, true);
-            SetActive(controlsPanel, false);
-            SetActive(djembePanel, false);
+            FadeOutPanel(controlsGroup, controlsPanel, 0.3f);
+            FadeOutPanel(djembeGroup, djembePanel, 0.3f);
+            SetObjectiveHUDVisible(false);
         }
 
         private void HideAllPanels()
@@ -100,11 +136,65 @@ namespace MariamJongle.UI
             SetActive(resultPanel, false);
             SetActive(djembePanel, false);
             SetActive(comboEffectContainer, false);
+            SetObjectiveHUDVisible(false);
+
+            // Reset canvas group alphas
+            ResetCanvasGroup(headerGroup);
+            ResetCanvasGroup(controlsGroup);
+            ResetCanvasGroup(djembeGroup);
+        }
+
+        // --- Transition Helpers ---
+
+        private void FadeInPanel(CanvasGroup cg, GameObject panel, float duration)
+        {
+            if (panel == null) return;
+            panel.SetActive(true);
+
+            if (cg != null)
+            {
+                cg.DOKill();
+                cg.alpha = 0f;
+                cg.DOFade(1f, duration).SetEase(Ease.OutQuad).SetUpdate(true);
+            }
+        }
+
+        private void FadeOutPanel(CanvasGroup cg, GameObject panel, float duration)
+        {
+            if (panel == null) return;
+
+            if (cg != null)
+            {
+                cg.DOKill();
+                cg.DOFade(0f, duration).SetEase(Ease.InQuad).SetUpdate(true)
+                    .OnComplete(() => panel.SetActive(false));
+            }
+            else
+            {
+                panel.SetActive(false);
+            }
+        }
+
+        private void ResetCanvasGroup(CanvasGroup cg)
+        {
+            if (cg == null) return;
+            cg.DOKill();
+            cg.alpha = 1f;
         }
 
         private void SetActive(GameObject obj, bool active)
         {
             if (obj != null) obj.SetActive(active);
+        }
+
+        private void SetObjectiveHUDVisible(bool visible)
+        {
+            if (objectiveHUDGroup == null) return;
+
+            objectiveHUDGroup.DOKill();
+            objectiveHUDGroup.DOFade(visible ? 1f : 0f, 0.2f).SetUpdate(true);
+            objectiveHUDGroup.interactable = false;
+            objectiveHUDGroup.blocksRaycasts = false;
         }
 
         private void ApplySafeArea()
@@ -129,33 +219,25 @@ namespace MariamJongle.UI
         public void OnPauseButtonClicked()
         {
             if (GameManager.Instance != null)
-            {
                 GameManager.Instance.PauseGame();
-            }
         }
 
         public void OnResumeButtonClicked()
         {
             if (GameManager.Instance != null)
-            {
                 GameManager.Instance.ResumeGame();
-            }
         }
 
         public void OnRestartButtonClicked()
         {
             if (GameManager.Instance != null)
-            {
                 GameManager.Instance.RestartGame();
-            }
         }
 
         public void OnMainMenuButtonClicked()
         {
             if (GameManager.Instance != null)
-            {
                 GameManager.Instance.GoToMainMenu();
-            }
         }
     }
 }

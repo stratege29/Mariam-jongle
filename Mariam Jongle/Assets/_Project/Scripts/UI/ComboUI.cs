@@ -1,11 +1,14 @@
 using UnityEngine;
 using TMPro;
+using DG.Tweening;
 using MariamJongle.Core;
+using MariamJongle.Data;
 
 namespace MariamJongle.UI
 {
     /// <summary>
-    /// Displays combo counter with milestone animations and popups.
+    /// Displays combo counter with micro-punch every hit, major punch every 5,
+    /// 6-tier color progression, enhanced milestone popups, and animated combo loss.
     /// </summary>
     public class ComboUI : MonoBehaviour
     {
@@ -16,29 +19,35 @@ namespace MariamJongle.UI
 
         [Header("Milestone Popup")]
         [SerializeField] private TextMeshProUGUI milestoneText;
-        [SerializeField] private RectTransform milestoneRect;
-        [SerializeField] private float milestoneDuration = 1.5f;
 
-        [Header("Animation")]
-        [SerializeField] private float punchScale = 1.5f;
-        [SerializeField] private float punchDuration = 0.2f;
+        [Header("Micro Punch (every hit)")]
+        [SerializeField] private float microPunchScale = 0.08f;
+        [SerializeField] private float microPunchDuration = 0.1f;
+
+        [Header("Major Punch (every 5 combos)")]
+        [SerializeField] private float majorPunchScale = 0.25f;
+        [SerializeField] private float majorPunchDuration = 0.2f;
 
         [Header("Colors")]
-        [SerializeField] private Color normalComboColor = Color.white;
-        [SerializeField] private Color highComboColor = new Color(1f, 0.84f, 0f); // Gold
-        [SerializeField] private Color maxComboColor = new Color(0.48f, 0.17f, 0.75f); // Purple
-        [SerializeField] private int highComboThreshold = 10;
-        [SerializeField] private int maxComboThreshold = 20;
+        [SerializeField] private Color colorDefault = Color.white;
+        [SerializeField] private Color colorCyan = new Color(0f, 0.84f, 0.63f);
+        [SerializeField] private Color colorGold = new Color(1f, 0.84f, 0f);
+        [SerializeField] private Color colorOrange = new Color(1f, 0.55f, 0f);
+        [SerializeField] private Color colorViolet = new Color(0.48f, 0.17f, 0.78f);
+        [SerializeField] private Color colorMax = Color.white;
 
-        private float animTimer;
-        private bool isAnimating;
-        private float milestoneTimer;
-        private Vector3 normalScale;
+        [Header("Font Config")]
+        [SerializeField] private UIFontConfig fontConfig;
 
-        private void Awake()
+        private Sequence milestoneSequence;
+
+        private void Start()
         {
-            if (comboRect != null)
-                normalScale = comboRect.localScale;
+            if (fontConfig != null)
+            {
+                fontConfig.ApplyComboStyle(comboText);
+                fontConfig.ApplyPopupStyle(milestoneText);
+            }
         }
 
         private void OnEnable()
@@ -53,71 +62,83 @@ namespace MariamJongle.UI
             GameEvents.OnComboChanged -= HandleComboChanged;
             GameEvents.OnComboMilestone -= HandleMilestone;
             GameEvents.OnComboLost -= HandleComboLost;
+
+            KillAllTweens();
         }
 
-        private void Update()
+        private void KillAllTweens()
         {
-            // Combo punch animation
-            if (isAnimating)
+            milestoneSequence?.Kill();
+            if (comboText != null)
             {
-                animTimer += Time.deltaTime;
-                float t = animTimer / punchDuration;
-
-                if (t >= 1f)
-                {
-                    if (comboRect != null) comboRect.localScale = normalScale;
-                    isAnimating = false;
-                }
-                else
-                {
-                    float scale = Mathf.Lerp(punchScale, 1f, t);
-                    if (comboRect != null)
-                        comboRect.localScale = normalScale * scale;
-                }
+                comboText.DOKill();
+                comboText.rectTransform.DOKill();
             }
-
-            // Milestone popup fade
-            if (milestoneTimer > 0f)
+            if (comboRect != null)
+                comboRect.DOKill();
+            if (milestoneText != null)
             {
-                milestoneTimer -= Time.deltaTime;
-
-                if (milestoneRect != null)
-                {
-                    // Float upward
-                    milestoneRect.anchoredPosition += Vector2.up * 30f * Time.deltaTime;
-
-                    // Fade out in last 0.5s
-                    if (milestoneTimer < 0.5f && milestoneText != null)
-                    {
-                        Color c = milestoneText.color;
-                        c.a = milestoneTimer / 0.5f;
-                        milestoneText.color = c;
-                    }
-                }
-
-                if (milestoneTimer <= 0f && milestoneText != null)
-                {
-                    milestoneText.gameObject.SetActive(false);
-                }
+                milestoneText.DOKill();
+                milestoneText.rectTransform.DOKill();
             }
+            if (comboContainer != null)
+                comboContainer.transform.DOKill();
         }
 
         private void HandleComboChanged(int combo)
         {
-            if (comboContainer != null)
-                comboContainer.SetActive(combo > 0);
+            if (combo <= 0) return; // OnComboLost handles zero
 
+            // Show container
+            if (comboContainer != null)
+                comboContainer.SetActive(true);
+
+            // Update text & color
             if (comboText != null)
             {
-                comboText.text = $"COMBO: x{combo}";
+                comboText.text = $"x{combo}";
                 comboText.color = GetComboColor(combo);
             }
 
-            if (combo > 0)
+            // Punch animation
+            if (comboRect != null)
             {
-                animTimer = 0f;
-                isAnimating = true;
+                comboRect.DOKill();
+                comboRect.localScale = Vector3.one;
+
+                bool isMajor = combo % 5 == 0;
+                float scale = isMajor ? majorPunchScale : microPunchScale;
+                float dur = isMajor ? majorPunchDuration : microPunchDuration;
+                Ease ease = isMajor ? Ease.OutElastic : Ease.OutBack;
+
+                comboRect.DOPunchScale(Vector3.one * scale, dur, 1, 0.5f)
+                    .SetEase(ease).SetUpdate(true);
             }
+
+            // Subtle wobble
+            if (comboText != null)
+            {
+                comboText.rectTransform.DOKill();
+                comboText.rectTransform.DOShakeAnchorPos(0.08f, 2f, 8, 90f, false, true)
+                    .SetUpdate(true);
+            }
+        }
+
+        private void HandleComboLost()
+        {
+            if (comboRect == null || comboContainer == null) return;
+
+            // Animate scale to zero then hide
+            comboRect.DOKill();
+            comboRect.DOScale(0f, 0.3f).SetEase(Ease.InBack).SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    comboContainer.SetActive(false);
+                    comboRect.localScale = Vector3.one; // reset for next combo
+                });
+
+            // Flash red screen edge
+            GameEvents.FireScreenFlash(new Color(0.9f, 0.15f, 0.15f), 0.15f, 0.2f);
         }
 
         private void HandleMilestone(int threshold)
@@ -134,30 +155,53 @@ namespace MariamJongle.UI
                 _ => $"x{threshold}!"
             };
 
+            // Kill previous milestone animation
+            milestoneSequence?.Kill();
+            milestoneText.DOKill();
+            milestoneText.rectTransform.DOKill();
+
+            // Setup
             milestoneText.text = message;
             milestoneText.gameObject.SetActive(true);
+            milestoneText.alpha = 1f;
+            milestoneText.rectTransform.localScale = Vector3.zero;
+            milestoneText.rectTransform.anchoredPosition = Vector2.zero;
 
-            Color c = milestoneText.color;
-            c.a = 1f;
-            milestoneText.color = c;
+            // Sequence: pop in -> hold -> float up + fade out
+            milestoneSequence = DOTween.Sequence();
+            milestoneSequence.Append(
+                milestoneText.rectTransform.DOScale(1.3f, 0.15f).SetEase(Ease.OutBack));
+            milestoneSequence.Append(
+                milestoneText.rectTransform.DOScale(1f, 0.15f));
+            milestoneSequence.AppendInterval(1.0f);
+            milestoneSequence.Append(
+                milestoneText.DOFade(0f, 0.3f));
+            milestoneSequence.Join(
+                milestoneText.rectTransform.DOAnchorPosY(40f, 0.3f));
+            milestoneSequence.OnComplete(() =>
+            {
+                milestoneText.gameObject.SetActive(false);
+                milestoneText.alpha = 1f;
+            });
+            milestoneSequence.SetUpdate(true);
 
-            if (milestoneRect != null)
-                milestoneRect.anchoredPosition = Vector2.zero;
-
-            milestoneTimer = milestoneDuration;
-        }
-
-        private void HandleComboLost()
-        {
+            // Shake combo container
             if (comboContainer != null)
-                comboContainer.SetActive(false);
+            {
+                comboContainer.transform.DOKill();
+                comboContainer.transform.DOShakePosition(0.2f, 5f, 12, 90f)
+                    .SetUpdate(true);
+            }
         }
 
         private Color GetComboColor(int combo)
         {
-            if (combo >= maxComboThreshold) return maxComboColor;
-            if (combo >= highComboThreshold) return highComboColor;
-            return normalComboColor;
+            if (combo >= 30) return colorMax;
+            if (combo >= 20) return colorViolet;
+            if (combo >= 15) return colorOrange;
+            if (combo >= 10) return colorGold;
+            if (combo >= 5) return colorCyan;
+            return colorDefault;
         }
     }
 }

@@ -59,6 +59,8 @@ namespace MariamJongle.Core
             OnLevelLoaded = null;
             OnLevelObjectiveProgress = null;
             OnLevelWon = null;
+            OnStarThresholdReached = null;
+            OnObjectiveCompleted = null;
             OnDifficultyPhaseChanged = null;
             OnLivesChanged = null;
             OnBallHeightChanged = null;
@@ -76,6 +78,7 @@ namespace MariamJongle.Core
             OnFlowStateEnded = null;
             OnBeatAccuracy = null;
             OnChainCombo = null;
+            OnScreenFlash = null;
         }
 
         // --- Game State ---
@@ -147,6 +150,10 @@ namespace MariamJongle.Core
         public static event Action<float> OnLevelObjectiveProgress; // 0-1
         public static event Action<int> OnLevelWon;                // stars earned
 
+        // --- Objective Progress ---
+        public static event Action<int> OnStarThresholdReached;    // 1, 2, or 3
+        public static event Action OnObjectiveCompleted;           // main objective reached
+
         // --- Difficulty ---
         public static event Action<int> OnDifficultyPhaseChanged;  // phase number
 
@@ -169,6 +176,13 @@ namespace MariamJongle.Core
         public static event Action OnFlowStateEnded;                    // Left tier 4
         public static event Action<string, int> OnBeatAccuracy;         // member, bonus points
         public static event Action<int, bool> OnChainCombo;               // chainCount, isPerfect
+
+        // --- Screen Effects ---
+        /// <summary>
+        /// Request a screen-wide color flash overlay.
+        /// Color: flash color, float: max alpha, float: duration in seconds.
+        /// </summary>
+        public static event Action<Color, float, float> OnScreenFlash;
 
         // --- Boss ---
         /// <summary>
@@ -229,6 +243,9 @@ namespace MariamJongle.Core
         public static void FireLevelObjectiveProgress(float progress) => OnLevelObjectiveProgress?.Invoke(progress);
         public static void FireLevelWon(int stars) => OnLevelWon?.Invoke(stars);
 
+        public static void FireStarThresholdReached(int star) => OnStarThresholdReached?.Invoke(star);
+        public static void FireObjectiveCompleted() => OnObjectiveCompleted?.Invoke();
+
         public static void FireDifficultyPhaseChanged(int phase) => OnDifficultyPhaseChanged?.Invoke(phase);
 
         public static void FireLivesChanged(int lives) => OnLivesChanged?.Invoke(lives);
@@ -251,5 +268,7 @@ namespace MariamJongle.Core
         public static void FireMemberOverheated(string member) => OnMemberOverheated?.Invoke(member);
         public static void FireMemberRecovered(string member) => OnMemberRecovered?.Invoke(member);
         public static void FireFatigueChanged(string member, float level) => OnFatigueChanged?.Invoke(member, level);
+
+        public static void FireScreenFlash(Color color, float alpha, float duration) => OnScreenFlash?.Invoke(color, alpha, duration);
     }
 }

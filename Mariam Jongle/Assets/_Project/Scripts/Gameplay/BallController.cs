@@ -409,7 +409,10 @@ namespace MariamJongle.Gameplay
                 if (col != null) Destroy(col);
                 // Bright yellow material
                 var mr = fallback.GetComponent<MeshRenderer>();
-                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                var litShader = Shader.Find("Universal Render Pipeline/Lit")
+                    ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+                    ?? Shader.Find("Hidden/InternalErrorShader");
+                var mat = new Material(litShader);
                 mat.color = new Color(1f, 0.84f, 0f);
                 mat.SetFloat("_Smoothness", 0.7f);
                 mr.sharedMaterial = mat;
@@ -467,9 +470,14 @@ namespace MariamJongle.Gameplay
             sizeOverLifetime.enabled = true;
             sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
 
-            // Use default particle material
+            // Use URP particle material
             var psRenderer = psObj.GetComponent<ParticleSystemRenderer>();
-            psRenderer.material = new Material(Shader.Find("Particles/Standard Unlit"));
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null)
+                shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+                shader = Shader.Find("Hidden/InternalErrorShader");
+            psRenderer.material = new Material(shader);
         }
 
         private void EmitBounceParticles(Vector3 position)

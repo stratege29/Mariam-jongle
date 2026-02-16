@@ -89,13 +89,25 @@ namespace MariamJongle.Gameplay
                 accuracy = BeatTracker.Instance.EvaluateTapAccuracy();
             }
 
+            // If a bonus is active, route the tap to the bonus system
+            if (DjembeBonusManager.Instance != null && DjembeBonusManager.Instance.IsBonusActive)
+            {
+                bool consumed = DjembeBonusManager.Instance.TryActivateBonusBeat(accuracy);
+                if (consumed)
+                {
+                    // Fire event for UI feedback but skip normal groove processing
+                    GameEvents.FireDjembeTap(accuracy);
+                    return;
+                }
+            }
+
+            // Normal groove tap processing
             bool isTapBeat = BeatTracker.Instance != null
                 ? BeatTracker.Instance.IsCurrentBeatTapBeat()
                 : true;
 
             if (isTapBeat)
             {
-                // Beat where the player SHOULD tap
                 switch (accuracy)
                 {
                     case "perfect":
@@ -104,14 +116,13 @@ namespace MariamJongle.Gameplay
                     case "good":
                         ModifyGroove(GoodBeatGain);
                         break;
-                    default: // "miss"
+                    default:
                         ModifyGroove(-MissBeatLoss);
                         break;
                 }
             }
             else
             {
-                // Rest beat — player should NOT tap
                 ModifyGroove(-RestBeatPenalty);
                 accuracy = "rest_miss";
             }

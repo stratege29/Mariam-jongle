@@ -15,16 +15,19 @@ MonoBehaviour:
   levelId: 1-3
   levelName: Treichville
   locationName: Quartier Treichville
-  description: "Gamme musicale : Ma\xEEtrise les 3 membres (90 BPM) - \xC9paule d\xE9bloqu\xE9e !"
+  description: "Gamme musicale : Ma\xEEtrise les 3 membres (90 BPM) - \xC9paule d\xE9bloqu\xE9e
+    !"
   worldIndex: 1
   levelIndex: 3
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: 55f691be17d5436d80728c44a7e38da9, type: 2}
+  secondaryObjective: {fileID: 0}
+  maxDuration: 70
   levelType: 2
   targetScore: 0
   targetTime: 0
   targetStars: 10
-  targetMember:
+  targetMember: 
   star1Threshold: 8
   star2Threshold: 12
   star3Threshold: 15
@@ -38,12 +41,29 @@ MonoBehaviour:
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 1
+  rhythmPattern: {fileID: 0}
+  overrideBPM: 0
+  barTintColor: {r: 0.35, g: 0.85, b: 0.45, a: 1}
+  accentColor: {r: 0.5, g: 1, b: 0.6, a: 1}
+  buttonBaseColor: {r: 0.12, g: 0.18, b: 0.12, a: 1}
+  timeOfDay: 0
+  forgivingMode: 1
+  forgivingRefillPercent: 30
+  forgivingCooldown: 1.2
+  forgivingScorePenalty: 50
+  fatigueEnabled: 0
+  djembeEnabled: 1
+  comboTimeoutOverride: 8
+  starDurationMultiplier: 1.3
+  availableBonuses:
+  - {fileID: 11400000, guid: 61256a350b06a4684a948ac3f24755c0, type: 2}
+  - {fileID: 11400000, guid: 7e506baa9a0e44439b7f9adbaa447ca6, type: 2}
+  bonusSpawnInterval: 18
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
   stagePrefabName: 
   musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 30
   caurisPerStar: 10
-  calculatedDifficulty: 0
-  maxDuration: 70
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.20416667

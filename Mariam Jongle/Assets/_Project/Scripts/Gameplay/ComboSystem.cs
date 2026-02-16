@@ -57,10 +57,9 @@ namespace MariamJongle.Gameplay
 
         private void Update()
         {
-            // Check for combo timeout, extended by groove tier
             if (currentCombo > 0)
             {
-                float effectiveTimeout = comboTimeout;
+                float effectiveTimeout = GetEffectiveTimeout();
                 if (GrooveSystem.Instance != null)
                     effectiveTimeout *= GrooveSystem.Instance.GetComboTimeoutMultiplier();
 
@@ -69,6 +68,16 @@ namespace MariamJongle.Gameplay
                     LoseCombo();
                 }
             }
+        }
+
+        private float GetEffectiveTimeout()
+        {
+            if (LevelManager.Instance?.CurrentLevel != null
+                && LevelManager.Instance.CurrentLevel.comboTimeoutOverride > 0f)
+            {
+                return LevelManager.Instance.CurrentLevel.comboTimeoutOverride;
+            }
+            return comboTimeout;
         }
 
         public void ResetState()

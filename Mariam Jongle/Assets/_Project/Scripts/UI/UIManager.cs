@@ -1,6 +1,7 @@
 using UnityEngine;
 using DG.Tweening;
 using MariamJongle.Core;
+using MariamJongle.Data;
 
 namespace MariamJongle.UI
 {
@@ -33,11 +34,15 @@ namespace MariamJongle.UI
         private void OnEnable()
         {
             GameEvents.OnGameStateChanged += HandleGameStateChanged;
+            GameEvents.OnMemberLayoutChanged += HandleMemberLayoutChanged;
+            GameEvents.OnLevelLoaded += HandleLevelLoaded;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+            GameEvents.OnMemberLayoutChanged -= HandleMemberLayoutChanged;
+            GameEvents.OnLevelLoaded -= HandleLevelLoaded;
         }
 
         private void Start()
@@ -142,6 +147,28 @@ namespace MariamJongle.UI
             ResetCanvasGroup(headerGroup);
             ResetCanvasGroup(controlsGroup);
             ResetCanvasGroup(djembeGroup);
+        }
+
+        private void HandleMemberLayoutChanged(int activeCount)
+        {
+            if (controlsPanel == null) return;
+
+            var layoutGroup = controlsPanel.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            if (layoutGroup != null)
+            {
+                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(
+                    controlsPanel.GetComponent<RectTransform>());
+            }
+        }
+
+        private void HandleLevelLoaded(LevelData level)
+        {
+            if (level == null) return;
+
+            if (djembePanel != null)
+                djembePanel.SetActive(level.djembeEnabled);
+            if (djembeGroup != null)
+                djembeGroup.alpha = level.djembeEnabled ? 1f : 0f;
         }
 
         // --- Transition Helpers ---

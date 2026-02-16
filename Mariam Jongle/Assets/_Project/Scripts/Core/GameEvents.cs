@@ -79,6 +79,19 @@ namespace MariamJongle.Core
             OnBeatAccuracy = null;
             OnChainCombo = null;
             OnScreenFlash = null;
+            OnMemberLayoutChanged = null;
+            OnLevelIntroComplete = null;
+            OnScorePenalty = null;
+            OnForgivingDepletion = null;
+            OnSpeedBurstStarted = null;
+            OnSpeedBurstEnded = null;
+            OnSpeedBurstWarning = null;
+            OnDjembeBonusSpawned = null;
+            OnDjembeBonusTapped = null;
+            OnDjembeBonusActivated = null;
+            OnDjembeBonusMissed = null;
+            OnDjembeBonusEffectStarted = null;
+            OnDjembeBonusEffectEnded = null;
         }
 
         // --- Game State ---
@@ -270,5 +283,51 @@ namespace MariamJongle.Core
         public static void FireFatigueChanged(string member, float level) => OnFatigueChanged?.Invoke(member, level);
 
         public static void FireScreenFlash(Color color, float alpha, float duration) => OnScreenFlash?.Invoke(color, alpha, duration);
+
+        // --- Member Layout ---
+        public static event Action<int> OnMemberLayoutChanged;
+        public static void FireMemberLayoutChanged(int activeCount) => OnMemberLayoutChanged?.Invoke(activeCount);
+
+        // --- Level Intro ---
+        public static event Action OnLevelIntroComplete;
+        public static void FireLevelIntroComplete() => OnLevelIntroComplete?.Invoke();
+
+        // --- Forgiving Mode ---
+        public static event Action<int> OnScorePenalty;
+        public static void FireScorePenalty(int amount) => OnScorePenalty?.Invoke(amount);
+
+        public static event Action<string> OnForgivingDepletion;
+        public static void FireForgivingDepletion(string member) => OnForgivingDepletion?.Invoke(member);
+
+        // --- Speed Burst ---
+        public static event Action OnSpeedBurstStarted;
+        public static void FireSpeedBurstStarted() => OnSpeedBurstStarted?.Invoke();
+
+        public static event Action OnSpeedBurstEnded;
+        public static void FireSpeedBurstEnded() => OnSpeedBurstEnded?.Invoke();
+
+        public static event Action<float> OnSpeedBurstWarning;
+        public static void FireSpeedBurstWarning(float secondsLeft) => OnSpeedBurstWarning?.Invoke(secondsLeft);
+
+        // --- Djembe Bonuses ---
+        public static event Action<string, string, Sprite, int> OnDjembeBonusSpawned;   // bonusId, displayName, icon, beatsRemaining
+        public static event Action<int, string> OnDjembeBonusTapped;                     // beatsRemaining, accuracy
+        public static event Action<string, float> OnDjembeBonusActivated;                // bonusId, qualityMultiplier
+        public static event Action<string> OnDjembeBonusMissed;                          // bonusId
+        public static event Action<string, float> OnDjembeBonusEffectStarted;            // bonusId, duration
+        public static event Action<string> OnDjembeBonusEffectEnded;                     // bonusId
+
+        public static void FireDjembeBonusSpawned(string bonusId, string displayName, Sprite icon, int beatsRemaining)
+            => OnDjembeBonusSpawned?.Invoke(bonusId, displayName, icon, beatsRemaining);
+        public static void FireDjembeBonusTapped(int beatsRemaining, string accuracy)
+            => OnDjembeBonusTapped?.Invoke(beatsRemaining, accuracy);
+        public static void FireDjembeBonusActivated(string bonusId, float quality)
+            => OnDjembeBonusActivated?.Invoke(bonusId, quality);
+        public static void FireDjembeBonusMissed(string bonusId)
+            => OnDjembeBonusMissed?.Invoke(bonusId);
+        public static void FireDjembeBonusEffectStarted(string bonusId, float duration)
+            => OnDjembeBonusEffectStarted?.Invoke(bonusId, duration);
+        public static void FireDjembeBonusEffectEnded(string bonusId)
+            => OnDjembeBonusEffectEnded?.Invoke(bonusId);
     }
 }

@@ -20,6 +20,7 @@ MonoBehaviour:
   levelIndex: 10
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3, type: 2}
+  secondaryObjective: {fileID: 0}
   maxDuration: 75
   levelType: 0
   targetScore: 4000
@@ -41,6 +42,24 @@ MonoBehaviour:
   epauleEnabled: 1
   rhythmPattern: {fileID: 11400000, guid: c12e8a9f9425f4f539438aa420f72113, type: 2}
   overrideBPM: 100
+  barTintColor: {r: 0.7, g: 0.35, b: 0.9, a: 1}
+  accentColor: {r: 0.85, g: 0.5, b: 1, a: 1}
+  buttonBaseColor: {r: 0.18, g: 0.1, b: 0.22, a: 1}
+  timeOfDay: 2
+  forgivingMode: 0
+  forgivingRefillPercent: 30
+  forgivingCooldown: 1
+  forgivingScorePenalty: 50
+  fatigueEnabled: 1
+  djembeEnabled: 1
+  comboTimeoutOverride: 5
+  starDurationMultiplier: 0.9
+  availableBonuses:
+  - {fileID: 11400000, guid: 61256a350b06a4684a948ac3f24755c0, type: 2}
+  - {fileID: 11400000, guid: 7e506baa9a0e44439b7f9adbaa447ca6, type: 2}
+  - {fileID: 11400000, guid: 1f1890eeaa73f443db7c1654497128a3, type: 2}
+  - {fileID: 11400000, guid: 8225d6ba4eec54accafa744e5409abd7, type: 2}
+  bonusSpawnInterval: 14
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
   stagePrefabName: 

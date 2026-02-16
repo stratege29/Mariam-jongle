@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using MariamJongle.Core;
 
 namespace MariamJongle.Gameplay
@@ -24,6 +25,8 @@ namespace MariamJongle.Gameplay
         [SerializeField] private float clutchThreshold = 10f;
 
         private int currentScore;
+        private float temporaryScoreMultiplier = 1f;
+        private Coroutine scoreMultiplierCoroutine;
 
         public int CurrentScore => currentScore;
 
@@ -31,18 +34,42 @@ namespace MariamJongle.Gameplay
         {
             GameEvents.OnMemberBarHit += HandleMemberBarHit;
             GameEvents.OnStarCollected += HandleStarCollected;
+            GameEvents.OnScorePenalty += HandleScorePenalty;
         }
 
         private void OnDisable()
         {
             GameEvents.OnMemberBarHit -= HandleMemberBarHit;
             GameEvents.OnStarCollected -= HandleStarCollected;
+            GameEvents.OnScorePenalty -= HandleScorePenalty;
         }
 
         public void ResetState()
         {
             currentScore = 0;
+            temporaryScoreMultiplier = 1f;
+            if (scoreMultiplierCoroutine != null)
+            {
+                StopCoroutine(scoreMultiplierCoroutine);
+                scoreMultiplierCoroutine = null;
+            }
             GameEvents.FireScoreChanged(currentScore);
+        }
+
+        public void SetTemporaryScoreMultiplier(float multiplier, float duration)
+        {
+            if (scoreMultiplierCoroutine != null)
+                StopCoroutine(scoreMultiplierCoroutine);
+
+            temporaryScoreMultiplier = multiplier;
+            scoreMultiplierCoroutine = StartCoroutine(ScoreMultiplierCoroutine(duration));
+        }
+
+        private IEnumerator ScoreMultiplierCoroutine(float duration)
+        {
+            yield return new WaitForSeconds(duration);
+            temporaryScoreMultiplier = 1f;
+            scoreMultiplierCoroutine = null;
         }
 
         /// <summary>
@@ -143,8 +170,21 @@ namespace MariamJongle.Gameplay
             AddScore(bonus, $"x{combo}!");
         }
 
+        private void HandleScorePenalty(int amount)
+        {
+            currentScore = Mathf.Max(0, currentScore - amount);
+            GameEvents.FireScoreChanged(currentScore);
+            GameEvents.FireScorePopup(-amount, "PENALTY");
+        }
+
         public void AddScore(int points, string type = "")
         {
+            // Apply temporary bonus multiplier (Atalaku)
+            if (temporaryScoreMultiplier > 1f)
+            {
+                points = Mathf.RoundToInt(points * temporaryScoreMultiplier);
+            }
+
             currentScore += points;
             GameEvents.FireScoreChanged(currentScore);
 

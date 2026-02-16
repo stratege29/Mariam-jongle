@@ -391,6 +391,388 @@ namespace MariamJongle.Editor
             Debug.Log($"  LevelDatabase created with {db.allLevels.Count} levels.");
         }
 
+        /// <summary>
+        /// Batch-update all World 1 levels with visual identity, forgiving mode,
+        /// progressive mechanics, and time of day settings.
+        /// </summary>
+        [MenuItem("Mariam Jongle/Update/Apply Game Level Plan Fields")]
+        public static void ApplyGameLevelPlanFields()
+        {
+            string levelPath = $"{BASE_PATH}/Levels/World1";
+
+            // Per-level config: timeOfDay, barTintColor, accentColor, buttonBaseColor,
+            // forgiving, forgivingRefill%, forgivingCooldown, forgivingScorePenalty,
+            // fatigueEnabled, djembeEnabled, comboTimeoutOverride, starDurationMultiplier
+            var configs = new[]
+            {
+                // 1-1 Plateau (Tutorial)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Morning,
+                    barTint = c(0.35f, 0.85f, 0.45f), accent = c(0.5f, 1f, 0.6f), buttonBase = c(0.12f, 0.18f, 0.12f),
+                    forgiving = true, refillPct = 40f, cooldown = 0.8f, penalty = 30,
+                    fatigue = false, djembe = false, comboTimeout = 10f, starDuration = 1.5f
+                },
+                // 1-2 Adjame (Tutorial)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Morning,
+                    barTint = c(0.35f, 0.85f, 0.45f), accent = c(0.5f, 1f, 0.6f), buttonBase = c(0.12f, 0.18f, 0.12f),
+                    forgiving = true, refillPct = 35f, cooldown = 1.0f, penalty = 40,
+                    fatigue = false, djembe = false, comboTimeout = 10f, starDuration = 1.5f
+                },
+                // 1-3 Treichville (Tutorial)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Morning,
+                    barTint = c(0.35f, 0.85f, 0.45f), accent = c(0.5f, 1f, 0.6f), buttonBase = c(0.12f, 0.18f, 0.12f),
+                    forgiving = true, refillPct = 30f, cooldown = 1.2f, penalty = 50,
+                    fatigue = false, djembe = true, comboTimeout = 8f, starDuration = 1.3f
+                },
+                // 1-4 Marcory (Apprentissage)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Morning,
+                    barTint = c(0.30f, 0.70f, 0.95f), accent = c(0.4f, 0.85f, 1f), buttonBase = c(0.1f, 0.15f, 0.2f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 7f, starDuration = 1.2f
+                },
+                // 1-5 Cocody (Apprentissage)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Afternoon,
+                    barTint = c(0.30f, 0.70f, 0.95f), accent = c(0.4f, 0.85f, 1f), buttonBase = c(0.1f, 0.15f, 0.2f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 6f, starDuration = 1.1f
+                },
+                // 1-6 Yopougon (Apprentissage)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Afternoon,
+                    barTint = c(0.30f, 0.70f, 0.95f), accent = c(0.4f, 0.85f, 1f), buttonBase = c(0.1f, 0.15f, 0.2f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 6f, starDuration = 1.0f
+                },
+                // 1-7 Abobo (Challenge)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Afternoon,
+                    barTint = c(0.70f, 0.35f, 0.90f), accent = c(0.85f, 0.5f, 1f), buttonBase = c(0.18f, 0.1f, 0.22f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 5f, starDuration = 1.0f
+                },
+                // 1-8 Riviera (Challenge)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Afternoon,
+                    barTint = c(0.70f, 0.35f, 0.90f), accent = c(0.85f, 0.5f, 1f), buttonBase = c(0.18f, 0.1f, 0.22f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 5f, starDuration = 1.0f
+                },
+                // 1-9 Koumassi (Challenge)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Sunset,
+                    barTint = c(0.70f, 0.35f, 0.90f), accent = c(0.85f, 0.5f, 1f), buttonBase = c(0.18f, 0.1f, 0.22f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 5f, starDuration = 0.9f
+                },
+                // 1-10 Port-Bouet (Challenge)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Sunset,
+                    barTint = c(0.70f, 0.35f, 0.90f), accent = c(0.85f, 0.5f, 1f), buttonBase = c(0.18f, 0.1f, 0.22f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 5f, starDuration = 0.9f
+                },
+                // 1-11 Bingerville (Expert)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Sunset,
+                    barTint = c(0.95f, 0.65f, 0.20f), accent = c(1f, 0.8f, 0.3f), buttonBase = c(0.22f, 0.15f, 0.08f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 4.5f, starDuration = 0.85f
+                },
+                // 1-12 Grand-Bassam (Expert)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Sunset,
+                    barTint = c(0.95f, 0.65f, 0.20f), accent = c(1f, 0.8f, 0.3f), buttonBase = c(0.22f, 0.15f, 0.08f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 4.5f, starDuration = 0.85f
+                },
+                // 1-13 Banco (Expert)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Night,
+                    barTint = c(0.95f, 0.65f, 0.20f), accent = c(1f, 0.8f, 0.3f), buttonBase = c(0.22f, 0.15f, 0.08f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 4f, starDuration = 0.8f
+                },
+                // 1-14 Zone4 (Maitre)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Night,
+                    barTint = c(0.95f, 0.25f, 0.20f), accent = c(1f, 0.85f, 0.15f), buttonBase = c(0.25f, 0.08f, 0.08f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 4f, starDuration = 0.8f
+                },
+                // 1-15 Plateau-Dokui (Maitre)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Night,
+                    barTint = c(0.95f, 0.25f, 0.20f), accent = c(1f, 0.85f, 0.15f), buttonBase = c(0.25f, 0.08f, 0.08f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 3.5f, starDuration = 0.7f
+                },
+                // 1-16 Pont HKB (Boss)
+                new LevelPlanConfig {
+                    timeOfDay = TimeOfDay.Storm,
+                    barTint = c(0.95f, 0.25f, 0.20f), accent = c(1f, 0.85f, 0.15f), buttonBase = c(0.25f, 0.08f, 0.08f),
+                    forgiving = false, refillPct = 30f, cooldown = 1f, penalty = 50,
+                    fatigue = true, djembe = true, comboTimeout = 3f, starDuration = 0.7f
+                },
+            };
+
+            string[] guids = AssetDatabase.FindAssets("t:LevelData", new[] { levelPath });
+            int updated = 0;
+
+            foreach (string guid in guids)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                var level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
+                if (level == null) continue;
+
+                int idx = level.levelIndex - 1;
+                if (idx < 0 || idx >= configs.Length) continue;
+
+                var cfg = configs[idx];
+
+                // Visual Identity
+                level.barTintColor = cfg.barTint;
+                level.accentColor = cfg.accent;
+                level.buttonBaseColor = cfg.buttonBase;
+
+                // Time of Day
+                level.timeOfDay = cfg.timeOfDay;
+
+                // Forgiving Mode
+                level.forgivingMode = cfg.forgiving;
+                level.forgivingRefillPercent = cfg.refillPct;
+                level.forgivingCooldown = cfg.cooldown;
+                level.forgivingScorePenalty = cfg.penalty;
+
+                // Progressive Mechanics
+                level.fatigueEnabled = cfg.fatigue;
+                level.djembeEnabled = cfg.djembe;
+                level.comboTimeoutOverride = cfg.comboTimeout;
+                level.starDurationMultiplier = cfg.starDuration;
+
+                EditorUtility.SetDirty(level);
+                updated++;
+                Debug.Log($"  Updated {level.levelId} {level.levelName}");
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"=== Applied Game Level Plan fields to {updated} levels ===");
+        }
+
+        private static Color c(float r, float g, float b) => new Color(r, g, b, 1f);
+
+        private struct LevelPlanConfig
+        {
+            public TimeOfDay timeOfDay;
+            public Color barTint, accent, buttonBase;
+            public bool forgiving;
+            public float refillPct, cooldown;
+            public int penalty;
+            public bool fatigue, djembe;
+            public float comboTimeout, starDuration;
+        }
+
+        // =================================================================
+        // DJEMBE BONUS SETUP
+        // =================================================================
+
+        [MenuItem("Mariam Jongle/Create/Create Djembe Bonus Assets")]
+        public static void CreateDjembeBonusAssets()
+        {
+            string bonusPath = $"{BASE_PATH}/DjembeBonuses";
+            EnsureFolder(bonusPath);
+
+            // --- Coupé: Freeze drain ---
+            var coupe = ScriptableObject.CreateInstance<DjembeBonusType>();
+            coupe.bonusId = "coupe";
+            coupe.displayName = "Coupé!";
+            coupe.description = "Freeze les barres pendant quelques secondes.";
+            coupe.minGrooveTier = 0;
+            coupe.activationBeats = 3;
+            coupe.spawnWeight = 6;
+            coupe.effectType = BonusEffectType.FreezeDrain;
+            coupe.duration = 4f;
+            coupe.strength = 1f;
+            coupe.goodTimingMultiplier = 0.7f;
+            coupe.effectColor = new Color(0.3f, 0.7f, 1f);
+            coupe.missedPenalty = 5f;
+            CreateAsset(coupe, $"{bonusPath}/DjembeBonus_Coupe.asset");
+
+            // --- Magie: Refill lowest bar ---
+            var magie = ScriptableObject.CreateInstance<DjembeBonusType>();
+            magie.bonusId = "magie";
+            magie.displayName = "Magie!";
+            magie.description = "Recharge la barre la plus basse instantanément.";
+            magie.minGrooveTier = 0;
+            magie.activationBeats = 2;
+            magie.spawnWeight = 7;
+            magie.effectType = BonusEffectType.RefillLowest;
+            magie.duration = 0f; // instant
+            magie.strength = 1f;
+            magie.goodTimingMultiplier = 0.7f;
+            magie.effectColor = new Color(0.2f, 1f, 0.6f);
+            magie.missedPenalty = 5f;
+            CreateAsset(magie, $"{bonusPath}/DjembeBonus_Magie.asset");
+
+            // --- Décalé: Slow tempo ---
+            var decale = ScriptableObject.CreateInstance<DjembeBonusType>();
+            decale.bonusId = "decale";
+            decale.displayName = "Décalé!";
+            decale.description = "Ralentit le tempo pendant quelques secondes.";
+            decale.minGrooveTier = 1;
+            decale.activationBeats = 3;
+            decale.spawnWeight = 5;
+            decale.effectType = BonusEffectType.SlowTempo;
+            decale.duration = 5f;
+            decale.strength = 0.6f; // 60% speed
+            decale.goodTimingMultiplier = 0.7f;
+            decale.effectColor = new Color(0.6f, 0.3f, 0.9f);
+            decale.missedPenalty = 5f;
+            CreateAsset(decale, $"{bonusPath}/DjembeBonus_Decale.asset");
+
+            // --- Atalaku: Double score ---
+            var atalaku = ScriptableObject.CreateInstance<DjembeBonusType>();
+            atalaku.bonusId = "atalaku";
+            atalaku.displayName = "Atalaku!";
+            atalaku.description = "Double les points pendant quelques secondes.";
+            atalaku.minGrooveTier = 1;
+            atalaku.activationBeats = 4;
+            atalaku.spawnWeight = 5;
+            atalaku.effectType = BonusEffectType.DoubleScore;
+            atalaku.duration = 5f;
+            atalaku.strength = 2f; // 2x score
+            atalaku.goodTimingMultiplier = 0.7f;
+            atalaku.effectColor = new Color(1f, 0.84f, 0f);
+            atalaku.missedPenalty = 5f;
+            CreateAsset(atalaku, $"{bonusPath}/DjembeBonus_Atalaku.asset");
+
+            // --- Griot: Star boost ---
+            var griot = ScriptableObject.CreateInstance<DjembeBonusType>();
+            griot.bonusId = "griot";
+            griot.displayName = "Griot!";
+            griot.description = "Les étoiles apparaissent 2x plus vite.";
+            griot.minGrooveTier = 2;
+            griot.activationBeats = 4;
+            griot.spawnWeight = 4;
+            griot.effectType = BonusEffectType.StarBoost;
+            griot.duration = 5f;
+            griot.strength = 2f; // 2x spawn rate
+            griot.goodTimingMultiplier = 0.7f;
+            griot.effectColor = new Color(1f, 0.5f, 0.2f);
+            griot.missedPenalty = 8f;
+            CreateAsset(griot, $"{bonusPath}/DjembeBonus_Griot.asset");
+
+            // --- Bouclier: Shield ---
+            var bouclier = ScriptableObject.CreateInstance<DjembeBonusType>();
+            bouclier.bonusId = "bouclier";
+            bouclier.displayName = "Bouclier!";
+            bouclier.description = "Empêche le prochain game-over.";
+            bouclier.minGrooveTier = 3;
+            bouclier.activationBeats = 4;
+            bouclier.spawnWeight = 2;
+            bouclier.effectType = BonusEffectType.Shield;
+            bouclier.duration = 0f; // passive until consumed
+            bouclier.strength = 1f;
+            bouclier.goodTimingMultiplier = 0.7f;
+            bouclier.effectColor = new Color(1f, 1f, 0.4f);
+            bouclier.missedPenalty = 10f;
+            CreateAsset(bouclier, $"{bonusPath}/DjembeBonus_Bouclier.asset");
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("=== 6 Djembe Bonus assets created! ===");
+        }
+
+        [MenuItem("Mariam Jongle/Apply/Assign Djembe Bonuses to W1 Levels")]
+        public static void AssignDjembeBonusesToLevels()
+        {
+            string bonusPath = $"{BASE_PATH}/DjembeBonuses";
+            string levelPath = $"{BASE_PATH}/Levels/World1";
+
+            // Load bonus assets
+            var coupe = AssetDatabase.LoadAssetAtPath<DjembeBonusType>($"{bonusPath}/DjembeBonus_Coupe.asset");
+            var magie = AssetDatabase.LoadAssetAtPath<DjembeBonusType>($"{bonusPath}/DjembeBonus_Magie.asset");
+            var decale = AssetDatabase.LoadAssetAtPath<DjembeBonusType>($"{bonusPath}/DjembeBonus_Decale.asset");
+            var atalaku = AssetDatabase.LoadAssetAtPath<DjembeBonusType>($"{bonusPath}/DjembeBonus_Atalaku.asset");
+            var griot = AssetDatabase.LoadAssetAtPath<DjembeBonusType>($"{bonusPath}/DjembeBonus_Griot.asset");
+            var bouclier = AssetDatabase.LoadAssetAtPath<DjembeBonusType>($"{bonusPath}/DjembeBonus_Bouclier.asset");
+
+            if (coupe == null || magie == null || decale == null ||
+                atalaku == null || griot == null || bouclier == null)
+            {
+                Debug.LogError("[LevelCreationHelper] Missing bonus assets! Run 'Create Djembe Bonus Assets' first.");
+                return;
+            }
+
+            // Progression: which bonuses are available per level range
+            // 1-3: Coupe + Magie
+            // 4-7: + Decale
+            // 8-11: + Atalaku
+            // 12-14: + Griot
+            // 15-16: All 6 (+ Bouclier)
+            DjembeBonusType[][] bonusByLevel = new DjembeBonusType[16][];
+            var tier1 = new[] { coupe, magie };
+            var tier2 = new[] { coupe, magie, decale };
+            var tier3 = new[] { coupe, magie, decale, atalaku };
+            var tier4 = new[] { coupe, magie, decale, atalaku, griot };
+            var tier5 = new[] { coupe, magie, decale, atalaku, griot, bouclier };
+
+            // Level indices 0-2 (1-1 to 1-3)
+            bonusByLevel[0] = tier1;
+            bonusByLevel[1] = tier1;
+            bonusByLevel[2] = tier1;
+            // Level indices 3-6 (1-4 to 1-7)
+            bonusByLevel[3] = tier2;
+            bonusByLevel[4] = tier2;
+            bonusByLevel[5] = tier2;
+            bonusByLevel[6] = tier2;
+            // Level indices 7-10 (1-8 to 1-11)
+            bonusByLevel[7] = tier3;
+            bonusByLevel[8] = tier3;
+            bonusByLevel[9] = tier3;
+            bonusByLevel[10] = tier3;
+            // Level indices 11-13 (1-12 to 1-14)
+            bonusByLevel[11] = tier4;
+            bonusByLevel[12] = tier4;
+            bonusByLevel[13] = tier4;
+            // Level indices 14-15 (1-15 to 1-16)
+            bonusByLevel[14] = tier5;
+            bonusByLevel[15] = tier5;
+
+            string[] guids = AssetDatabase.FindAssets("t:LevelData", new[] { levelPath });
+            int updated = 0;
+
+            foreach (string guid in guids)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                var level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
+                if (level == null) continue;
+
+                int idx = level.levelIndex - 1;
+                if (idx < 0 || idx >= 16) continue;
+
+                level.availableBonuses = bonusByLevel[idx];
+
+                // Bonus spawn interval: faster for later levels
+                // Early levels: 18s, Mid: 15s, Late: 12s, Boss: 10s
+                if (idx <= 2) level.bonusSpawnInterval = 18f;
+                else if (idx <= 6) level.bonusSpawnInterval = 16f;
+                else if (idx <= 10) level.bonusSpawnInterval = 14f;
+                else if (idx <= 13) level.bonusSpawnInterval = 12f;
+                else level.bonusSpawnInterval = 10f;
+
+                EditorUtility.SetDirty(level);
+                updated++;
+                Debug.Log($"  Assigned {bonusByLevel[idx].Length} bonuses to {level.levelId} {level.levelName} (interval: {level.bonusSpawnInterval}s)");
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"=== Assigned djembe bonuses to {updated} W1 levels ===");
+        }
+
         private static void CreateAsset(Object obj, string path)
         {
             if (AssetDatabase.LoadAssetAtPath<Object>(path) != null)

@@ -1,6 +1,7 @@
 using UnityEngine;
 using MariamJongle.Data;
 using MariamJongle.Gameplay;
+using MariamJongle.UI;
 
 namespace MariamJongle.Core
 {
@@ -134,6 +135,25 @@ namespace MariamJongle.Core
 
             // Disable constrained bars
             ConfigureBarConstraints();
+
+            // Apply visual identity
+            ApplyLevelVisuals();
+
+            // Configure SpeedType
+            if (SpeedTypeController.Instance != null)
+            {
+                SpeedTypeController.Instance.Configure(currentLevel.speedType, currentLevel.baseSpeedMultiplier);
+            }
+
+            // Configure djembe bonuses
+            if (DjembeBonusManager.Instance != null)
+            {
+                if (currentLevel.availableBonuses != null && currentLevel.availableBonuses.Length > 0)
+                    DjembeBonusManager.Instance.SetAvailableBonuses(currentLevel.availableBonuses);
+
+                if (currentLevel.bonusSpawnInterval > 0f)
+                    DjembeBonusManager.Instance.SetSpawnInterval(currentLevel.bonusSpawnInterval);
+            }
 
             levelActive = true;
 
@@ -468,19 +488,69 @@ namespace MariamJongle.Core
             BarController[] bars = GameManager.Instance.Bars;
             if (bars == null) return;
 
+            int activeMemberCount = 0;
+
+            foreach (var bar in bars)
+            {
+                if (bar == null || bar.MemberName == "bonus") continue;
+
+                bool enabled = bar.MemberName switch
+                {
+                    "pied"   => currentLevel.piedEnabled,
+                    "tete"   => currentLevel.teteEnabled,
+                    "epaule" => currentLevel.epauleEnabled,
+                    _        => true
+                };
+
+                bar.SetBarActive(enabled);
+                bar.SetBlockVisible(enabled);
+                if (enabled) activeMemberCount++;
+            }
+
+            GameEvents.FireMemberLayoutChanged(activeMemberCount);
+        }
+
+        private void ApplyLevelVisuals()
+        {
+            if (currentLevel == null) return;
+            if (GameManager.Instance == null) return;
+
+            BarController[] bars = GameManager.Instance.Bars;
+            if (bars == null) return;
+
             foreach (var bar in bars)
             {
                 if (bar == null) continue;
+                bar.ApplyLevelTint(currentLevel.barTintColor);
 
-                string member = bar.MemberName;
-
-                if (member == "pied")
-                    bar.SetBarActive(currentLevel.piedEnabled);
-                else if (member == "tete")
-                    bar.SetBarActive(currentLevel.teteEnabled);
-                else if (member == "epaule")
-                    bar.SetBarActive(currentLevel.epauleEnabled);
+                var button = bar.GetComponent<UI.GameButtonUI>();
+                if (button == null) button = bar.GetComponentInChildren<UI.GameButtonUI>();
+                if (button != null)
+                    button.ApplyLevelColors(currentLevel.buttonBaseColor, currentLevel.accentColor);
             }
+
+            ApplyTimeOfDay(currentLevel.timeOfDay);
+        }
+
+        private void ApplyTimeOfDay(Data.TimeOfDay tod)
+        {
+            var settings = EnvironmentData.GetTimeOfDaySettings(tod);
+
+            if (Camera.main != null)
+                Camera.main.backgroundColor = settings.skyColor;
+
+            RenderSettings.ambientLight = settings.ambientColor;
+
+            var sun = RenderSettings.sun;
+            if (sun != null)
+            {
+                sun.intensity = settings.lightIntensity;
+                sun.color = settings.lightColor;
+            }
+
+            RenderSettings.fog = settings.fogDensity > 0f;
+            RenderSettings.fogDensity = settings.fogDensity;
+            RenderSettings.fogColor = settings.fogColor;
         }
 
         private LevelData FindLevelData(string levelId)

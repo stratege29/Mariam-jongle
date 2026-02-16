@@ -258,5 +258,32 @@ namespace MariamJongle.UI
 
             FlashHit(Color.green, 0.4f, 0.25f);
         }
+
+        public void ApplyLevelColors(Color baseColor, Color accent)
+        {
+            normalColor = baseColor;
+            if (buttonImage != null)
+                buttonImage.color = baseColor;
+        }
+
+        public void PlayEntranceAnimation(float delay)
+        {
+            if (buttonRect == null) return;
+
+            Vector3 targetScale = normalScale;
+            buttonRect.localScale = Vector3.zero;
+            Vector2 startOffset = Vector2.down * 300f;
+            Vector2 targetPos = buttonRect.anchoredPosition;
+            buttonRect.anchoredPosition = targetPos + startOffset;
+
+            Sequence entrance = DOTween.Sequence();
+            entrance.SetDelay(delay);
+            entrance.Append(buttonRect.DOAnchorPos(targetPos, 0.3f).SetEase(Ease.OutCubic));
+            entrance.Join(buttonRect.DOScale(targetScale, 0.3f).SetEase(Ease.OutBack, 1.5f));
+            entrance.AppendCallback(() =>
+            {
+                FlashHit(Color.white, 0.6f, 0.2f);
+            });
+        }
     }
 }

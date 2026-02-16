@@ -5,6 +5,7 @@ namespace MariamJongle.Core
         Menu,
         Loading,
         Tutorial,
+        Intro,
         Playing,
         Paused,
         GameOver,

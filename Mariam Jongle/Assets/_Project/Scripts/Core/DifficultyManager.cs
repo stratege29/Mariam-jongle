@@ -1,5 +1,6 @@
 using UnityEngine;
 using MariamJongle.Data;
+using MariamJongle.Gameplay;
 
 namespace MariamJongle.Core
 {
@@ -81,13 +82,17 @@ namespace MariamJongle.Core
 
             float baseRate = member switch
             {
-                "pied"   => gameData.piedDrainRate,   // 12.5 (8s)
-                "tete"   => gameData.teteDrainRate,   // 20   (5s)
-                "epaule" => gameData.epauleDrainRate, // 33.3 (3s)
+                "pied"   => gameData.piedDrainRate,
+                "tete"   => gameData.teteDrainRate,
+                "epaule" => gameData.epauleDrainRate,
                 _        => 12f
             };
 
-            return baseRate * currentSpeedMultiplier;
+            float staggered = 1f;
+            if (SpeedTypeController.Instance != null)
+                staggered = SpeedTypeController.Instance.GetStaggeredMemberMultiplier(member);
+
+            return baseRate * currentSpeedMultiplier * staggered;
         }
 
         /// <summary>
@@ -115,6 +120,12 @@ namespace MariamJongle.Core
                 gameData.baseSpeedMultiplier + (gameTime * gameData.speedIncreaseRate),
                 gameData.maxSpeedMultiplier
             );
+
+            // Apply SpeedType modulation
+            if (SpeedTypeController.Instance != null)
+            {
+                newMultiplier = SpeedTypeController.Instance.GetModifiedSpeed(newMultiplier, Time.deltaTime);
+            }
 
             if (!Mathf.Approximately(newMultiplier, currentSpeedMultiplier))
             {

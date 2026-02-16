@@ -69,6 +69,81 @@ namespace MariamJongle.Data
         [Header("Difficulty")]
         [Range(0.8f, 1.5f)]
         public float difficultyModifier = 1f;
+
+        /// <summary>
+        /// Returns sky/ambient/light settings for a given time of day.
+        /// </summary>
+        public static TimeOfDaySettings GetTimeOfDaySettings(TimeOfDay tod)
+        {
+            return tod switch
+            {
+                TimeOfDay.Morning => new TimeOfDaySettings
+                {
+                    skyColor = new Color(0.55f, 0.8f, 1f),
+                    ambientColor = new Color(0.9f, 0.85f, 0.75f),
+                    lightIntensity = 1.0f,
+                    lightColor = new Color(1f, 0.95f, 0.85f),
+                    fogDensity = 0f,
+                    fogColor = Color.white
+                },
+                TimeOfDay.Afternoon => new TimeOfDaySettings
+                {
+                    skyColor = new Color(0.95f, 0.65f, 0.3f),
+                    ambientColor = new Color(1f, 0.8f, 0.5f),
+                    lightIntensity = 1.2f,
+                    lightColor = new Color(1f, 0.85f, 0.6f),
+                    fogDensity = 0.01f,
+                    fogColor = new Color(1f, 0.9f, 0.7f)
+                },
+                TimeOfDay.Sunset => new TimeOfDaySettings
+                {
+                    skyColor = new Color(0.6f, 0.2f, 0.4f),
+                    ambientColor = new Color(0.8f, 0.4f, 0.35f),
+                    lightIntensity = 0.8f,
+                    lightColor = new Color(1f, 0.5f, 0.3f),
+                    fogDensity = 0.02f,
+                    fogColor = new Color(0.6f, 0.3f, 0.3f)
+                },
+                TimeOfDay.Night => new TimeOfDaySettings
+                {
+                    skyColor = new Color(0.05f, 0.05f, 0.15f),
+                    ambientColor = new Color(0.15f, 0.15f, 0.3f),
+                    lightIntensity = 0.5f,
+                    lightColor = new Color(0.4f, 0.4f, 0.7f),
+                    fogDensity = 0.03f,
+                    fogColor = new Color(0.1f, 0.1f, 0.2f)
+                },
+                TimeOfDay.Storm => new TimeOfDaySettings
+                {
+                    skyColor = new Color(0.08f, 0.08f, 0.12f),
+                    ambientColor = new Color(0.2f, 0.2f, 0.25f),
+                    lightIntensity = 0.4f,
+                    lightColor = new Color(0.5f, 0.5f, 0.6f),
+                    fogDensity = 0.05f,
+                    fogColor = new Color(0.15f, 0.15f, 0.2f)
+                },
+                _ => new TimeOfDaySettings
+                {
+                    skyColor = Color.cyan,
+                    ambientColor = Color.white,
+                    lightIntensity = 1f,
+                    lightColor = Color.white,
+                    fogDensity = 0f,
+                    fogColor = Color.white
+                }
+            };
+        }
+    }
+
+    [System.Serializable]
+    public struct TimeOfDaySettings
+    {
+        public Color skyColor;
+        public Color ambientColor;
+        public float lightIntensity;
+        public Color lightColor;
+        public float fogDensity;
+        public Color fogColor;
     }
 
     public enum WeatherType

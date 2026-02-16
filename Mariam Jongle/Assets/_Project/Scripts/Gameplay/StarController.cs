@@ -24,6 +24,8 @@ namespace MariamJongle.Gameplay
         private Coroutine spawnCoroutine;
         private List<Coroutine> removalCoroutines = new List<Coroutine>();
         private bool isFlowStateActive;
+        private float temporarySpawnMultiplier = 1f;
+        private Coroutine spawnMultiplierCoroutine;
 
         public void SetSpawnInterval(float interval)
         {
@@ -50,10 +52,32 @@ namespace MariamJongle.Gameplay
             GameEvents.OnFlowStateEnded -= HandleFlowStateEnd;
         }
 
+        public void SetTemporarySpawnMultiplier(float multiplier, float duration)
+        {
+            if (spawnMultiplierCoroutine != null)
+                StopCoroutine(spawnMultiplierCoroutine);
+
+            temporarySpawnMultiplier = multiplier;
+            spawnMultiplierCoroutine = StartCoroutine(SpawnMultiplierCoroutine(duration));
+        }
+
+        private IEnumerator SpawnMultiplierCoroutine(float duration)
+        {
+            yield return new WaitForSeconds(duration);
+            temporarySpawnMultiplier = 1f;
+            spawnMultiplierCoroutine = null;
+        }
+
         public void ResetState()
         {
             StopSpawning();
             isFlowStateActive = false;
+            temporarySpawnMultiplier = 1f;
+            if (spawnMultiplierCoroutine != null)
+            {
+                StopCoroutine(spawnMultiplierCoroutine);
+                spawnMultiplierCoroutine = null;
+            }
 
             // Remove all active stars
             if (bars != null)
@@ -122,6 +146,10 @@ namespace MariamJongle.Gameplay
                     interval /= grooveMult;
                 }
 
+                // Apply temporary bonus multiplier (Griot bonus)
+                if (temporarySpawnMultiplier > 1f)
+                    interval /= temporarySpawnMultiplier;
+
                 // Add randomness
                 interval += Random.Range(-0.5f, 1f);
                 interval = Mathf.Max(interval, 0.5f);
@@ -187,7 +215,11 @@ namespace MariamJongle.Gameplay
                 ? GameManager.Instance.CurrentSpeedMultiplier
                 : 1f;
 
-            float duration = starDuration / speedMult;
+            float durationMultiplier = 1f;
+            if (LevelManager.Instance?.CurrentLevel != null)
+                durationMultiplier = LevelManager.Instance.CurrentLevel.starDurationMultiplier;
+
+            float duration = (starDuration * durationMultiplier) / speedMult;
             duration = Mathf.Max(duration, 1f);
 
             yield return new WaitForSeconds(duration);

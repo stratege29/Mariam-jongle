@@ -72,6 +72,50 @@ namespace MariamJongle.Data
         [Range(0f, 200f)]
         public float overrideBPM;
 
+        [Header("Visual Identity")]
+        [Tooltip("Couleur dominante des barres pour ce niveau")]
+        public Color barTintColor = new Color(0.2f, 0.8f, 0.4f);
+        [Tooltip("Couleur d'accent (flash, particules, UI highlights)")]
+        public Color accentColor = Color.white;
+        [Tooltip("Couleur du fond du bouton")]
+        public Color buttonBaseColor = new Color(0.15f, 0.15f, 0.2f);
+
+        [Header("Time of Day")]
+        [Tooltip("Moment de la journee — affecte ciel, lumiere, ambiance")]
+        public TimeOfDay timeOfDay = TimeOfDay.Morning;
+
+        [Header("Forgiving Mode")]
+        [Tooltip("Si true, barre vide = penalite de score au lieu de game over")]
+        public bool forgivingMode = false;
+        [Tooltip("Valeur de recharge auto apres depletion (% de la barre)")]
+        [Range(10f, 50f)]
+        public float forgivingRefillPercent = 30f;
+        [Tooltip("Temps de cooldown avant recharge auto (secondes)")]
+        [Range(0.5f, 3f)]
+        public float forgivingCooldown = 1f;
+        [Tooltip("Penalite de score quand une barre se vide")]
+        [Range(0, 500)]
+        public int forgivingScorePenalty = 50;
+
+        [Header("Progressive Mechanics")]
+        [Tooltip("Active le systeme de fatigue pour ce niveau")]
+        public bool fatigueEnabled = true;
+        [Tooltip("Active le bouton djembe pour ce niveau")]
+        public bool djembeEnabled = true;
+        [Tooltip("Override du combo timeout (0 = valeur par defaut du ComboSystem)")]
+        [Range(0f, 15f)]
+        public float comboTimeoutOverride = 0f;
+        [Tooltip("Multiplicateur de star duration (1 = normal, >1 = etoiles restent plus longtemps)")]
+        [Range(0.5f, 3f)]
+        public float starDurationMultiplier = 1f;
+
+        [Header("Djembe Bonuses")]
+        [Tooltip("Available bonus types for this level (empty = no bonuses)")]
+        public DjembeBonusType[] availableBonuses;
+        [Tooltip("Override default bonus spawn interval in seconds (0 = use default)")]
+        [Range(0f, 30f)]
+        public float bonusSpawnInterval;
+
         [Header("Environment")]
         public EnvironmentData environment;
         public AudioClip musicOverride;
@@ -187,6 +231,20 @@ namespace MariamJongle.Data
         Member,
         Constraint,
         Boss
+    }
+
+    public enum TimeOfDay
+    {
+        [Tooltip("Ciel bleu clair, lumiere douce et chaude")]
+        Morning,
+        [Tooltip("Ciel orange, ombres longues, lumiere chaude intense")]
+        Afternoon,
+        [Tooltip("Ciel rouge/violet, lumiere chaude basse")]
+        Sunset,
+        [Tooltip("Ciel sombre, lumieres de ville, ambiance neon")]
+        Night,
+        [Tooltip("Nuit avec eclairs et pluie, ambiance dramatique")]
+        Storm
     }
 
     public enum SpeedType

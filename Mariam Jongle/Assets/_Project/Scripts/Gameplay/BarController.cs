@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using MariamJongle.Core;
+using MariamJongle.Data;
 using MariamJongle.Utils;
 
 namespace MariamJongle.Gameplay
@@ -27,11 +28,15 @@ namespace MariamJongle.Gameplay
         [Header("Thresholds")]
         [SerializeField] private float dangerThreshold = 20f;
 
+        [Header("Block Root")]
+        [SerializeField] private GameObject blockRoot;
+
         // Runtime
         private float currentValue = 100f;
         private bool hasStar;
         private bool isActive = true;
         private bool isDepleted;
+        private bool isDrainPaused;
         private float blinkTimer;
         private float graceTimer;
         private float displayedValue = 100f;
@@ -87,6 +92,14 @@ namespace MariamJongle.Gameplay
                 return;
             }
 
+            // Skip drain when paused (Coupé bonus)
+            if (isDrainPaused)
+            {
+                displayedValue = Mathf.Lerp(displayedValue, currentValue, Time.deltaTime * SmoothSpeed);
+                UpdateSegmentVisuals();
+                return;
+            }
+
             // Member bars: accumulate drain each frame, apply on beat
             if (memberName != "bonus")
             {
@@ -119,6 +132,7 @@ namespace MariamJongle.Gameplay
         {
             isActive = true;
             isDepleted = false;
+            isDrainPaused = false;
             blinkTimer = 0f;
             accumulatedDrain = 0f;
             graceTimer = 1f; // 1 second grace period before drain starts
@@ -172,7 +186,15 @@ namespace MariamJongle.Gameplay
             {
                 isDepleted = true;
                 GameEvents.FireBarDepleted(memberName);
-                GameManager.Instance.TriggerGameOver();
+
+                if (IsForgivingMode())
+                {
+                    HandleForgivingDepletion();
+                }
+                else
+                {
+                    GameManager.Instance.TriggerGameOver();
+                }
             }
         }
 
@@ -255,6 +277,34 @@ namespace MariamJongle.Gameplay
                 segmentBaseColor = new Color(segments[0].color.r, segments[0].color.g, segments[0].color.b, 1f);
         }
 
+        private bool IsForgivingMode()
+        {
+            return LevelManager.Instance != null
+                && LevelManager.Instance.CurrentLevel != null
+                && LevelManager.Instance.CurrentLevel.forgivingMode;
+        }
+
+        private void HandleForgivingDepletion()
+        {
+            var level = LevelManager.Instance.CurrentLevel;
+
+            GameEvents.FireScorePenalty(level.forgivingScorePenalty);
+            GameEvents.FireForgivingDepletion(memberName);
+
+            StartCoroutine(ForgivingRefillCoroutine(
+                level.forgivingRefillPercent,
+                level.forgivingCooldown
+            ));
+        }
+
+        private System.Collections.IEnumerator ForgivingRefillCoroutine(float refillPercent, float cooldown)
+        {
+            yield return new WaitForSeconds(cooldown);
+
+            isDepleted = false;
+            SetValue(refillPercent);
+        }
+
         // --- Star System ---
 
         public void ShowStar()
@@ -294,9 +344,28 @@ namespace MariamJongle.Gameplay
             GameEvents.FireStarCollected(memberName);
         }
 
+        public void SetDrainPaused(bool paused)
+        {
+            isDrainPaused = paused;
+        }
+
         public void SetBarActive(bool active)
         {
             isActive = active;
+        }
+
+        public void SetBlockVisible(bool visible)
+        {
+            if (blockRoot != null)
+                blockRoot.SetActive(visible);
+            else
+                gameObject.SetActive(visible);
+        }
+
+        public void ApplyLevelTint(Color tintColor)
+        {
+            segmentBaseColor = tintColor;
+            UpdateSegmentVisuals();
         }
     }
 }

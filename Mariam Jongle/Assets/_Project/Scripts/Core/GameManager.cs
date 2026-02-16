@@ -1,5 +1,6 @@
 using UnityEngine;
 using MariamJongle.Gameplay;
+using MariamJongle.UI;
 
 namespace MariamJongle.Core
 {
@@ -137,6 +138,7 @@ namespace MariamJongle.Core
             if (ball != null) ball.ResetState();
             if (mariam != null) mariam.ResetState();
             if (starController != null) starController.ResetState();
+            if (DjembeBonusManager.Instance != null) DjembeBonusManager.Instance.ResetState();
 
             // Load and configure level (if LevelManager exists)
             if (LevelManager.Instance != null)
@@ -148,6 +150,23 @@ namespace MariamJongle.Core
             // Reset fatigue AFTER level is loaded (needs level data to check tutorial leniency)
             if (FatigueSystem.Instance != null) FatigueSystem.Instance.ResetState();
 
+            // Check if LevelIntroUI exists in scene
+            var introUI = FindFirstObjectByType<UI.LevelIntroUI>();
+            if (introUI != null)
+            {
+                SetState(GameState.Intro);
+                GameEvents.OnLevelIntroComplete += HandleIntroComplete;
+            }
+            else
+            {
+                SetState(GameState.Playing);
+                GameEvents.FireGameStart();
+            }
+        }
+
+        private void HandleIntroComplete()
+        {
+            GameEvents.OnLevelIntroComplete -= HandleIntroComplete;
             SetState(GameState.Playing);
             GameEvents.FireGameStart();
         }
@@ -173,6 +192,13 @@ namespace MariamJongle.Core
         {
             if (currentState != GameState.Playing) return;
             if (isGriotMode) return; // Invincible during Griot mode
+
+            // Check for Bouclier bonus shield
+            if (DjembeBonusManager.Instance != null && DjembeBonusManager.Instance.TryConsumeShield())
+            {
+                GameEvents.FireScreenFlash(new Color(1f, 1f, 0.5f), 0.5f, 0.3f);
+                return;
+            }
 
             if (mariam != null) mariam.PlayFailAnimation();
             if (ball != null) ball.Fall();

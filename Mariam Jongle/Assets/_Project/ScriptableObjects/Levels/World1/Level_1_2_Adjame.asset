@@ -20,11 +20,13 @@ MonoBehaviour:
   levelIndex: 2
   thumbnail: {fileID: 0}
   objective: {fileID: 11400000, guid: ae3a3c1186894f85a67878843274bef8, type: 2}
+  secondaryObjective: {fileID: 0}
+  maxDuration: 60
   levelType: 0
   targetScore: 1000
   targetTime: 0
   targetStars: 0
-  targetMember:
+  targetMember: 
   star1Threshold: 800
   star2Threshold: 1200
   star3Threshold: 1500
@@ -38,12 +40,29 @@ MonoBehaviour:
   piedEnabled: 1
   teteEnabled: 1
   epauleEnabled: 0
+  rhythmPattern: {fileID: 0}
+  overrideBPM: 0
+  barTintColor: {r: 0.35, g: 0.85, b: 0.45, a: 1}
+  accentColor: {r: 0.5, g: 1, b: 0.6, a: 1}
+  buttonBaseColor: {r: 0.12, g: 0.18, b: 0.12, a: 1}
+  timeOfDay: 0
+  forgivingMode: 1
+  forgivingRefillPercent: 35
+  forgivingCooldown: 1
+  forgivingScorePenalty: 40
+  fatigueEnabled: 0
+  djembeEnabled: 0
+  comboTimeoutOverride: 10
+  starDurationMultiplier: 1.5
+  availableBonuses:
+  - {fileID: 11400000, guid: 61256a350b06a4684a948ac3f24755c0, type: 2}
+  - {fileID: 11400000, guid: 7e506baa9a0e44439b7f9adbaa447ca6, type: 2}
+  bonusSpawnInterval: 18
   environment: {fileID: 11400000, guid: 5d48e7a47794c47ce9d95a2e74e463ac, type: 2}
   musicOverride: {fileID: 0}
   stagePrefabName: 
   musicTrackName: 
+  bossPhases: {fileID: 0}
   baseCaurisReward: 25
   caurisPerStar: 10
-  calculatedDifficulty: 0
-  maxDuration: 60
-  bossPhases: {fileID: 0}
+  calculatedDifficulty: 0.23875001

@@ -80,6 +80,21 @@ namespace MariamJongle.Gameplay
             if (!isActive) return;
             if (isInTransit) return; // physics suspended while lerping to hit point
 
+            // Freeze ball physics when game is not in Playing state
+            // Prevents ball from falling during Intro, Paused, GameOver, etc.
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                if (GameManager.Instance.CurrentState == GameState.Intro)
+                {
+                    // Gentle hover during intro animation
+                    float hover = Mathf.Sin(Time.time * 2f) * 0.1f;
+                    Vector3 pos = transform.position;
+                    pos.y = Mathf.Max(pos.y, 1.8f) + hover * Time.deltaTime;
+                    transform.position = pos;
+                }
+                return;
+            }
+
             // Grace period: ball hovers gently at start, giving player time to react
             if (graceTimer > 0f)
             {
@@ -87,11 +102,15 @@ namespace MariamJongle.Gameplay
 
                 // During grace: gentle float with reduced gravity
                 velocity.y -= (gravity * 0.15f) * Time.deltaTime;
+
                 // Bounce softly if getting too low during grace
-                if (transform.position.y < 1.2f && velocity.y < 0f)
+                if (transform.position.y < 1.5f && velocity.y < 0f)
                 {
-                    velocity.y = bounceForce * 0.3f;
+                    velocity.y = bounceForce * 0.4f;
                 }
+
+                // Cap upward velocity to prevent ball from flying too high during grace
+                velocity.y = Mathf.Min(velocity.y, bounceForce * 0.5f);
 
                 transform.position += velocity * Time.deltaTime;
 

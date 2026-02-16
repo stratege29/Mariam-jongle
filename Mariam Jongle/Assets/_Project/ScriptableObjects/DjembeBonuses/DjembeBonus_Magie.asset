@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6833a0dff97f04ef1a7dba9d2120e2f1, type: 3}
+  m_Name: DjembeBonus_Magie
+  m_EditorClassIdentifier: MariamJongle::MariamJongle.Data.DjembeBonusType
+  bonusId: magie
+  displayName: Magie!
+  description: "Recharge la barre la plus basse instantan\xE9ment."
+  icon: {fileID: 0}
+  minGrooveTier: 0
+  activationBeats: 2
+  spawnWeight: 7
+  effectType: 3
+  duration: 0
+  strength: 1
+  goodTimingMultiplier: 0.7
+  effectColor: {r: 0.2, g: 1, b: 0.6, a: 1}
+  missedPenalty: 5

@@ -99,11 +99,7 @@ namespace MariamJongle.Gameplay
             var level = LevelManager.Instance.CurrentLevel;
             if (level == null) return true;
 
-            // Disabled for levels 1-1, 1-2, 1-3
-            if (level.worldIndex == 1 && level.levelIndex <= 3)
-                return false;
-
-            return true;
+            return level.fatigueEnabled;
         }
 
         /// <summary>
